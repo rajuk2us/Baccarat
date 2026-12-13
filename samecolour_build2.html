@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Same Colour</title>
+<style>
+  :root{ --paper:#E8ECE4; --ink:#26241F; --bank:#8C2F26; --play:#1E3A5F;
+         --rule:#B9C0B2; --dim:#8a8672; --gold:#96762F; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  body{margin:0 auto; background:var(--paper); color:var(--ink);
+       font-family:-apple-system,"IBM Plex Sans",Helvetica,Arial,sans-serif;
+       padding:14px 12px 200px; max-width:1200px}
+  h1{font-family:Georgia,serif; font-size:26px; margin:0 0 2px; font-weight:700}
+  h1 .a{color:var(--bank)} h1 .b{color:var(--play)}
+  .sub{font-size:12px; color:var(--dim); margin-bottom:14px}
+  .card{background:#fff; border:2px solid var(--ink); padding:12px; margin-bottom:12px}
+  .lbl{font-size:10px; font-weight:800; letter-spacing:.09em; color:var(--dim); margin-bottom:7px}
+  .pair{display:flex; gap:12px; align-items:stretch}
+  .pair > .card{flex:1 1 0; min-width:0; display:flex; flex-direction:column}
+  @media (max-width:760px){ .pair{display:block} }
+
+  /* the rule, stated once, always on screen */
+  #rulebar{background:#1b1a17; color:#fff; border:2px solid #1b1a17; padding:9px 12px;
+           margin-bottom:12px; font-size:12.5px; line-height:1.45}
+  #rulebar b{color:#F2C14E}
+
+  /* the live call */
+  #callwrap{text-align:center; padding:4px 0 2px}
+  #call{width:110px;height:110px;border-radius:50%;margin:0 auto;display:flex;
+        align-items:center;justify-content:center;font-weight:900;font-size:58px;
+        border:7px solid var(--rule); color:var(--rule); background:#fff}
+  #call.B{background:var(--bank); border-color:var(--bank); color:#fff}
+  #call.P{background:var(--play); border-color:var(--play); color:#fff}
+  #calltxt{margin-top:9px; font-size:15px; font-weight:700; min-height:21px}
+  #callsub{font-size:12px; color:var(--dim); margin-top:3px; min-height:34px; line-height:1.4}
+
+  /* score */
+  .score{display:flex; text-align:center}
+  .score > div{flex:1; padding:6px 2px}
+  .score .n{font-size:26px; font-weight:800; line-height:1.1}
+  .score .k{font-size:9.5px; letter-spacing:.07em; color:var(--dim); font-weight:800}
+
+  /* grid */
+  table{border-collapse:collapse; width:100%; table-layout:fixed}
+  td,th{border:1px solid #cfcdc4; text-align:center; padding:0; font-weight:700;
+        font-size:clamp(9px,1.25vw,12px); height:clamp(18px,2.2vw,23px); overflow:hidden}
+  th{font-size:clamp(8px,1vw,9.5px); color:var(--dim); height:clamp(13px,1.6vw,16px)}
+  .lab{width:clamp(64px,8.4vw,98px); font-size:clamp(8px,1vw,9.5px); color:#55524a;
+       text-align:left; padding-left:4px; font-weight:700; background:#fff; white-space:nowrap}
+  tr.hands td{height:clamp(26px,3.6vw,36px); overflow:visible}
+  tr.der td{height:clamp(14px,1.9vw,19px); font-size:clamp(8px,1.05vw,11px);
+            color:#55524a; font-weight:700; background:#FCFCFA}
+  tr.der td.lab{background:#fff}
+  #hgrid td,#hgrid th{font-size:clamp(8px,1.05vw,11px); height:clamp(16px,2.1vw,21px)}
+  #hgrid th{background:#F8CBAD; color:var(--gold); font-weight:800}
+  #hgrid td.seglab{background:#FBF3DF; color:var(--gold); font-weight:800; font-size:9px}
+  #hgrid td.hw{font-family:"IBM Plex Mono",Menlo,monospace; letter-spacing:.09em;
+               font-size:clamp(9px,1.2vw,12px); color:var(--ink)}
+  .seg{background:#F8CBAD; color:var(--gold); font-size:9px; letter-spacing:.06em}
+  td.segend, th.segend{border-right:3px solid #1b1a17}
+  td.refcol{background:#FBF3DF}
+  .ball{display:flex; position:relative; width:min(24px,82%); aspect-ratio:1; margin:0 auto;
+        border-radius:50%; align-items:center; justify-content:center; color:#fff;
+        font-size:clamp(9px,1.5vw,13px); font-weight:900}
+  .ball.B{background:var(--bank)} .ball.P{background:var(--play)}
+  .ball.picked{box-shadow:0 0 0 2px #fff, 0 0 0 5px var(--gold)}
+  .ball.picked::after{content:''; position:absolute; width:10px; height:10px; border-radius:50%;
+        border:2px solid #fff; right:-6px; bottom:-6px; background:var(--gold)}
+  .ball.win::after{background:#2E7D46}
+  .ball.lose::after{background:#55524a}
+  td.next{outline:3px solid var(--gold); outline-offset:-3px}
+
+  /* THE LINE */
+  .line{display:flex; align-items:flex-end; gap:2px; width:100%; margin-bottom:7px}
+  .line:last-child{margin-bottom:0}
+  .lcell{flex:1 1 0; min-width:0; max-width:34px; display:flex; flex-direction:column;
+         align-items:center}
+  .ldot{width:100%; max-width:30px; aspect-ratio:1; border-radius:50%}
+  .ldot.B{background:var(--bank)} .ldot.P{background:var(--play)} .ldot.T{background:#2E7D46}
+  .lbar{height:4px; width:100%; margin-top:3px; border-radius:2px}
+  .lbar.on{background:var(--gold)}
+  .lnum{font-size:8.5px; color:var(--dim); height:9px; line-height:9px; font-weight:700}
+
+  /* buttons */
+  #pad{position:fixed; left:0; right:0; bottom:0; background:rgba(232,236,228,.97);
+       border-top:2px solid var(--ink); padding:9px 12px calc(9px + env(safe-area-inset-bottom));
+       display:flex; gap:7px; justify-content:center; flex-wrap:wrap; z-index:40}
+  #pad .in{display:flex; gap:7px; width:100%; max-width:1176px; margin:0 auto; flex-wrap:wrap}
+  button{font-family:inherit; font-weight:800; border:2px solid var(--ink); background:#fff;
+         color:var(--ink); padding:11px 12px; font-size:13px; border-radius:0; cursor:pointer}
+  button:active{transform:translateY(2px)}
+  #bB{background:var(--bank); border-color:var(--bank); color:#fff; flex:2 1 110px; font-size:17px}
+  #bP{background:var(--play); border-color:var(--play); color:#fff; flex:2 1 110px; font-size:17px}
+  #bT{background:#2E7D46; border-color:#2E7D46; color:#fff; flex:1 1 70px; font-size:15px}
+  .small{flex:1 1 70px; font-size:12px}
+  textarea{width:100%; height:70px; font-family:"IBM Plex Mono",Menlo,monospace; font-size:12px;
+           border:2px solid var(--rule); padding:7px}
+  .hide{display:none !important}
+  .fired{font-family:"IBM Plex Mono",Menlo,monospace; font-size:11.5px; line-height:1.7;
+         color:#55524a; word-break:break-word}
+  .fired .w{color:#2E7D46; font-weight:800} .fired .l{color:var(--bank); font-weight:800}
+</style>
+</head>
+<body>
+
+<h1><span class="a">Same</span> <span class="b">Colour</span></h1>
+<div class="sub">build 1 &middot; one condition, nothing else</div>
+
+<div id="rulebar">
+  <b>THE ONLY RULE.</b> The first structure of a segment is the reference: its four hands
+  are where the four horizontal structures start. For any later structure in that segment,
+  if its <b>hand&nbsp;1</b> is the same colour as the <b>start of the horizontal structure</b>
+  for that row, bet that colour on that hand. Nothing else is looked at.
+  <br><span style="color:#B9C0B2">Every other row on this page &mdash; C/D, VCount, D/J, Y/N, S/O,
+  last two, C/N, SF, and the horizontal structures &mdash; is there for you to watch.
+  None of them touches the bet.</span>
+</div>
+
+<div class="pair">
+  <div class="card">
+    <div class="lbl">NEXT HAND</div>
+    <div id="callwrap">
+      <div id="call">&ndash;</div>
+      <div id="calltxt">waiting</div>
+      <div id="callsub"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="lbl">THIS SHOE</div>
+    <div class="score">
+      <div><div class="n" id="sHands">0</div><div class="k">HANDS</div></div>
+      <div><div class="n" id="sCalls">0</div><div class="k">CALLS</div></div>
+      <div><div class="n" id="sRight">0</div><div class="k">RIGHT</div></div>
+      <div><div class="n" id="sPct">&ndash;</div><div class="k">HIT RATE</div></div>
+    </div>
+    <div class="lbl" style="margin-top:12px">EVERY CALL IN THIS SHOE</div>
+    <div class="fired" id="firedlist">none yet</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="lbl">THE SHOE &nbsp;&middot;&nbsp; shaded column = the reference structure of its segment</div>
+  <table id="grid"></table>
+</div>
+
+<div class="card">
+  <div class="lbl">HORIZONTAL STRUCTURES &nbsp;&middot;&nbsp; read across the segment</div>
+  <table id="hgrid"></table>
+</div>
+
+<div class="card">
+  <div class="lbl">THE LINE</div>
+  <div id="lines"></div>
+</div>
+
+<div class="card" id="loadcard">
+  <div class="lbl">LOAD A SHOE &nbsp;&middot;&nbsp; paste an order string (B, P and T) or a saved file</div>
+  <textarea id="paste" placeholder="BBBPPBPBBBBPPPBBPBPBPBBBPPPBPBBPPPPPPBBBPPPBPBBBBPBBPPPTBPTPPBPBPBP"></textarea>
+  <div style="margin-top:8px"><button id="bLoad">Load it</button></div>
+</div>
+
+<div id="pad"><div class="in">
+  <button id="bB">BANKER</button>
+  <button id="bP">PLAYER</button>
+  <button id="bT">TIE</button>
+  <button id="bU" class="small">Undo</button>
+  <button id="bN" class="small">New</button>
+  <button id="bS" class="small">Save</button>
+</div></div>
+
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+
+/* log  = every hand dealt, ties included, in dealing order
+   seq  = the B/P hands only -- this is what builds the structures
+   picks= one entry per call made, in dealing order                      */
+var log = [], seq = [], picks = [];
+
+function save(){ try{ localStorage.setItem('samecolour', JSON.stringify(log)); }catch(e){} }
+function load(){ try{ var v = localStorage.getItem('samecolour');
+                      if(v) log = JSON.parse(v) || []; }catch(e){ log = []; } }
+
+/* ---- the structures ---- */
+function cols(){                      /* st[c] = array of up to 4 colours */
+  var st = [], i;
+  for(i=0;i<16;i++) st.push([]);
+  for(i=0;i<seq.length && i<64;i++) st[Math.floor(i/4)].push(seq[i]);
+  return st;
+}
+
+/* ---- THE ONLY RULE ----
+   idx is the position in seq of the hand about to be dealt (0-based).
+   c = its structure, h = its hand inside that structure.
+   first = the first structure of c's segment: the hands of that structure
+   are the opening colours of the four horizontal structures.
+   Call only when the vertical structure's opening colour equals the
+   horizontal structure's opening colour -- then call that colour.      */
+function theCall(idx){
+  if(idx >= 64) return null;
+  var c = Math.floor(idx/4), h = idx%4;
+  if(h === 0) return null;            /* hand 1 opens the vertical structure itself */
+  var seg = Math.floor(c/4), first = seg*4;
+  if(c === first) return null;        /* this structure IS the horizontal start */
+  var st = cols();
+  var v = st[c][0];                   /* vertical structure opens with */
+  var hz = st[first][h];              /* horizontal structure opens with */
+  if(v === undefined || hz === undefined) return null;
+  return (v === hz) ? v : null;
+}
+
+function why(idx){
+  if(idx >= 64) return 'the shoe is full — 64 hands';
+  var c = Math.floor(idx/4), h = idx%4;
+  var seg = Math.floor(c/4), first = seg*4;
+  var st = cols();
+  if(h === 0) return 'hand 1 of structure ' + (c+1) + '. This hand is what the vertical '
+      + 'structure opens with, so there is nothing yet to compare it to.';
+  if(c === first) return 'structure ' + (c+1) + ' is the first of segment ' + (seg+1)
+      + '. Its hands are the openings of the four horizontal structures, so it is the '
+      + 'reference, never a bet.';
+  var v = st[c][0], hz = st[first][h];
+  if(v === undefined || hz === undefined) return 'waiting for the structure to open.';
+  return 'structure ' + (c+1) + ' opens ' + v + ', horizontal structure ' + h
+      + ' opens ' + hz + '. They differ, so no bet on this hand.';
+}
+
+/* ---- rebuild everything from log ---- */
+function rebuild(){
+  seq = []; picks = [];
+  for(var i=0;i<log.length;i++){
+    var x = log[i];
+    if(x === 'T') continue;
+    var idx = seq.length;
+    var side = theCall(idx);
+    if(side) picks.push({ idx:idx, side:side, ok:(side === x) });
+    seq.push(x);
+  }
+}
+
+function deal(x){ if(seq.length>=64 && x!=='T') return; log.push(x); save(); rebuild(); draw(); }
+
+/* ---- the rows that are only there to be looked at ----
+   None of these is consulted by theCall(). They are the same columns the
+   spreadsheet has, so the screen reads the way the sheet reads.          */
+function sf(w){
+  var b = 0, i;
+  for(i=0;i<4;i++) if(w.charAt(i) === 'B') b++;
+  var m = Math.max(b, 4-b);
+  return m === 4 ? '40' : (m === 3 ? '31' : '22');
+}
+function vcount(st, h, c){
+  if(c < 3) return '';
+  var n = 0, k;
+  for(k=c-3;k<=c;k++){
+    if(st[k][h] === undefined) return '';
+    if(st[k][h] === 'B') n++;
+  }
+  return String(n);
+}
+
+/* ---- drawing ---- */
+function ball(col, pk){
+  var cls = 'ball ' + col + (pk ? ' picked ' + (pk.ok ? 'win' : 'lose') : '');
+  return '<div class="' + cls + '">' + col + '</div>';
+}
+
+function draw(){
+  var st = cols(), i, c, h, r;
+  var pickAt = {}; for(i=0;i<picks.length;i++) pickAt[picks[i].idx] = picks[i];
+  var nextIdx = seq.length;
+
+  /* ---- grid ---- */
+  var fullc = function(x){ return st[x].length === 4; };
+  var W = function(x){ return st[x].join(''); };
+  var drow = function(label, fn){
+    var o = '<tr class="der"><td class="lab">' + label + '</td>', k;
+    for(k=0;k<16;k++) o += '<td' + (k%4===3?' class="segend"':'') + '>' + (fn(k)||'') + '</td>';
+    return o + '</tr>';
+  };
+
+  var t = '<tr><td class="lab"></td>';
+  for(c=0;c<16;c++) t += '<th' + (c%4===3?' class="segend"':'') + '>' + (c+1) + '</th>';
+  t += '</tr><tr><td class="lab"></td>';
+  for(var s=0;s<4;s++) t += '<td class="seg segend" colspan="4">SEGMENT ' + (s+1) + '</td>';
+  t += '</tr>';
+
+  /* C/D -- this structure's hand 1 against the previous structure's hand 4 */
+  t += drow('C/D', function(x){
+    if(x === 0 || st[x-1].length < 4 || st[x].length < 1) return '';
+    return st[x-1][3] === st[x][0] ? 'C' : 'D'; });
+  /* VCount B -- Bankers in the hand 1 row over this structure and the three before it */
+  t += drow('VCount B', function(x){ return vcount(st, 0, x); });
+
+  for(h=0;h<4;h++){
+    t += '<tr class="hands"><td class="lab">Hand ' + (h+1) + '</td>';
+    for(c=0;c<16;c++){
+      var cls = [];
+      if(c%4===3) cls.push('segend');
+      if(c%4===0) cls.push('refcol');
+      var idx = c*4+h;
+      if(idx === nextIdx) cls.push('next');
+      var v = st[c][h];
+      t += '<td' + (cls.length?' class="'+cls.join(' ')+'"':'') + '>'
+         + (v ? ball(v, pickAt[idx]) : '') + '</td>';
+    }
+    t += '</tr>';
+  }
+
+  t += drow('VCount T', function(x){ return vcount(st, 3, x); });
+  t += drow('D/J', function(x){
+    return st[x].length < 2 ? '' : (st[x][0] === st[x][1] ? 'D' : 'J'); });
+  t += drow('H-3 Y/N', function(x){
+    return st[x].length < 3 ? '' : (st[x][0] === st[x][2] ? 'Y' : 'N'); });
+  t += drow('ES-S/O', function(x){
+    return st[x].length < 4 ? '' : (st[x][0] === st[x][3] ? 'S' : 'O'); });
+  t += drow('Last two h3=h4', function(x){
+    return st[x].length < 4 ? '' : (st[x][2] === st[x][3] ? 'S' : 'O'); });
+  t += drow('C/N', function(x){
+    if(!fullc(x)) return '';
+    var w = W(x), k;
+    for(k=0;k<x;k++) if(fullc(k) && W(k) === w) return 'C';
+    return 'N'; });
+  t += drow('SF', function(x){ return fullc(x) ? sf(W(x)) : ''; });
+  $('grid').innerHTML = t;
+
+  /* ---- horizontal structures ---- */
+  var ht = '<tr><th style="width:clamp(64px,8.4vw,98px)">Segment</th><th>Row</th>'
+         + '<th>Structure</th><th>SF</th><th>D/J</th><th>Y/N</th><th>S/O</th></tr>';
+  for(s=0;s<4;s++){
+    for(h=0;h<4;h++){
+      ht += '<tr>';
+      if(h === 0) ht += '<td class="seglab" rowspan="4">SEGMENT ' + (s+1) + '</td>';
+      var w = '', okAll = true, j;
+      for(j=0;j<4;j++){
+        var ch = st[s*4+j][h];
+        if(ch === undefined){ okAll = false; break; }
+        w += ch;
+      }
+      ht += '<td>Hand ' + (h+1) + '</td>';
+      if(okAll){
+        ht += '<td class="hw">' + w + '</td><td>' + sf(w) + '</td>'
+            + '<td>' + (w[0]===w[1]?'D':'J') + '</td>'
+            + '<td>' + (w[0]===w[2]?'Y':'N') + '</td>'
+            + '<td>' + (w[0]===w[3]?'S':'O') + '</td>';
+      } else {
+        ht += '<td class="hw"></td><td></td><td></td><td></td><td></td>';
+      }
+      ht += '</tr>';
+    }
+  }
+  $('hgrid').innerHTML = ht;
+
+  /* ---- the line, in two rows ---- */
+  var SPLIT = 36, out = '', k = 0, dealtIdx = 0;
+  var pickIdxSet = {}; for(i=0;i<picks.length;i++) pickIdxSet[picks[i].idx] = 1;
+  for(var part=0; part<2; part++){
+    var from = part*SPLIT, to = Math.min(log.length, from+SPLIT);
+    if(from >= log.length && part===1) break;
+    out += '<div class="line">';
+    for(k=from;k<to;k++){
+      var x = log[k], marked = false;
+      if(x !== 'T'){
+        /* which seq index is this hand? */
+        var si = 0; for(var q=0;q<k;q++) if(log[q] !== 'T') si++;
+        marked = !!pickIdxSet[si];
+      }
+      out += '<div class="lcell"><div class="lnum">' + (k+1) + '</div>'
+           + '<div class="ldot ' + x + '"></div>'
+           + '<div class="lbar' + (marked?' on':'') + '"></div></div>';
+    }
+    out += '</div>';
+  }
+  $('lines').innerHTML = out || '<div style="color:#8a8672;font-size:12px">no hands yet</div>';
+
+  /* ---- the call ---- */
+  var side = theCall(nextIdx);
+  var cl = $('call');
+  cl.className = side ? side : '';
+  cl.textContent = side ? side : '–';
+  if(side){
+    var c2 = Math.floor(nextIdx/4), h2 = nextIdx%4, first2 = Math.floor(c2/4)*4;
+    $('calltxt').textContent = 'BET ' + (side==='B'?'BANKER':'PLAYER');
+    $('callsub').textContent = 'structure ' + (c2+1) + ', hand ' + (h2+1)
+      + '. Structure ' + (c2+1) + ' opens ' + side + ' and horizontal structure ' + h2
+      + ' opens ' + side + ' (structure ' + (first2+1) + ', hand ' + (h2+1) + ').';
+  } else {
+    $('calltxt').textContent = 'no bet';
+    $('callsub').textContent = why(nextIdx);
+  }
+
+  /* ---- score ---- */
+  var right = 0; for(i=0;i<picks.length;i++) if(picks[i].ok) right++;
+  $('sHands').textContent = seq.length;
+  $('sCalls').textContent = picks.length;
+  $('sRight').textContent = right;
+  $('sPct').textContent = picks.length ? Math.round(right*1000/picks.length)/10 + '%' : '–';
+
+  var fl = [];
+  for(i=0;i<picks.length;i++){
+    var p = picks[i], pc = Math.floor(p.idx/4)+1, ph = p.idx%4+1;
+    fl.push('<span class="' + (p.ok?'w':'l') + '">str ' + pc + ' h' + ph + ' ' + p.side
+            + (p.ok?' ✓':' ✗') + '</span>');
+  }
+  $('firedlist').innerHTML = fl.length ? fl.join(' &nbsp;&middot;&nbsp; ') : 'none yet';
+}
+
+/* ---- buttons ---- */
+$('bB').onclick = function(){ deal('B'); };
+$('bP').onclick = function(){ deal('P'); };
+$('bT').onclick = function(){ deal('T'); };
+$('bU').onclick = function(){ log.pop(); save(); rebuild(); draw(); };
+$('bN').onclick = function(){ log = []; save(); rebuild(); draw(); };
+
+$('bS').onclick = function(){
+  var d = new Date(), pad = function(n){ return (n<10?'0':'')+n; };
+  var stamp = d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())
+            + ' ' + pad(d.getHours())+':'+pad(d.getMinutes());
+  var right = 0, i; for(i=0;i<picks.length;i++) if(picks[i].ok) right++;
+  var lines = ['SHOE ' + stamp,
+    log.length + ' hands   Banker ' + seq.filter(function(x){return x==='B';}).length
+      + '   Player ' + seq.filter(function(x){return x==='P';}).length
+      + '   Ties ' + log.filter(function(x){return x==='T';}).length,
+    'sequence  ' + seq.join(''),
+    'order     ' + log.join(''),
+    '',
+    'SAME COLOUR  calls ' + picks.length + '  right ' + right
+      + (picks.length ? '  ' + Math.round(right*1000/picks.length)/10 + '%' : '')];
+  for(i=0;i<picks.length;i++){
+    var p = picks[i];
+    lines.push('  str ' + (Math.floor(p.idx/4)+1) + ' hand ' + (p.idx%4+1)
+               + '  bet ' + p.side + '  ' + (p.ok?'WIN':'lose'));
+  }
+  var blob = new Blob([lines.join('\n')], {type:'text/plain'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'samecolour_' + stamp.replace(/[: ]/g,'-') + '.txt';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+};
+
+$('bLoad').onclick = function(){
+  var txt = $('paste').value || '';
+  var m = txt.match(/order\s+([BPT]+)/i);
+  var s = m ? m[1] : txt.replace(/[^BPTbpt]/g,'');
+  s = s.toUpperCase();
+  if(!s){ return; }
+  log = s.split('').slice(0, 200);
+  save(); rebuild(); draw();
+  window.scrollTo(0,0);
+};
+
+load(); rebuild(); draw();
+})();
+</script>
+</body>
+</html>
