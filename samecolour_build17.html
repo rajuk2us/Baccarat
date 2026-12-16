@@ -1,0 +1,1219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Baccarat</title>
+<style>
+  :root{ --paper:#E8ECE4; --ink:#26241F; --bank:#8C2F26; --play:#1E3A5F;
+         --rule:#B9C0B2; --dim:#8a8672; --gold:#96762F; }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  body{margin:0 auto; background:var(--paper); color:var(--ink);
+       font-family:-apple-system,"IBM Plex Sans",Helvetica,Arial,sans-serif;
+       padding:0 12px 200px; max-width:1200px}
+  h1{font-family:Georgia,serif; font-size:24px; margin:0; font-weight:700; line-height:1.2}
+  .tright{display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end}
+  #lastin{font-size:12px; font-weight:800; padding:4px 10px; border-radius:8px; background:#fff;
+          border:1px solid #cfcdc4}
+  #lastin.B{background:var(--bank); color:#fff; border-color:var(--bank)}
+  #lastin.P{background:var(--play); color:#fff; border-color:var(--play)}
+  #lastin.T{background:#2E7D46; color:#fff; border-color:#2E7D46}
+  #lastin.flash{transform:scale(1.15)}
+  #lastin{transition:transform .12s}
+  #top{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;
+       padding:6px 0 8px; margin:0}
+  h1 .a{color:var(--bank)} h1 .b{color:var(--play)}
+  .sub{font-size:11px; color:var(--dim)}
+  .card{background:#fff; border:2px solid var(--ink); padding:12px; margin-bottom:12px}
+  .lbl{font-size:10px; font-weight:800; letter-spacing:.09em; color:var(--dim); margin-bottom:7px}
+  .pair{display:flex; gap:12px; align-items:stretch}
+  .pair > .card{flex:1 1 0; min-width:0; display:flex; flex-direction:column}
+  @media (max-width:760px){ .pair{display:block} }
+
+  /* the rule, stated once, always on screen */
+  #rulebar{background:#1b1a17; color:#fff; border:2px solid #1b1a17; padding:9px 12px;
+           margin-bottom:12px; font-size:12.5px; line-height:1.45}
+  #rulebar b{color:#F2C14E}
+
+  /* the live call */
+  #callwrap{text-align:center; padding:4px 0 2px}
+  #call{width:110px;height:110px;border-radius:50%;margin:0 auto;display:flex;
+        align-items:center;justify-content:center;font-weight:900;font-size:58px;
+        border:7px solid var(--rule); color:var(--rule); background:#fff}
+  #call.B{background:var(--bank); border-color:var(--bank); color:#fff}
+  #call.P{background:var(--play); border-color:var(--play); color:#fff}
+  #calltxt{margin-top:9px; font-size:15px; font-weight:700; min-height:21px}
+  #callsub{font-size:12px; color:var(--dim); margin-top:3px; min-height:34px; line-height:1.4}
+
+  /* score */
+  .score{display:flex; text-align:center}
+  .score > div{flex:1; padding:6px 2px}
+  .score .n{font-size:26px; font-weight:800; line-height:1.1}
+  .score .k{font-size:9.5px; letter-spacing:.07em; color:var(--dim); font-weight:800}
+
+  /* grid */
+  table{border-collapse:collapse; width:100%; table-layout:fixed}
+  td,th{border:1px solid #cfcdc4; text-align:center; padding:0; font-weight:700;
+        font-size:clamp(9px,1.25vw,12px); height:clamp(18px,2.2vw,23px); overflow:hidden}
+  th{font-size:clamp(8px,1vw,9.5px); color:var(--dim); height:clamp(13px,1.6vw,16px)}
+  .lab{width:clamp(64px,8.4vw,98px); font-size:clamp(8px,1vw,9.5px); color:#55524a;
+       text-align:left; padding-left:4px; font-weight:700; background:#fff; white-space:nowrap}
+  tr.hands td{height:clamp(26px,3.6vw,36px); overflow:visible; position:relative}
+  /* ties: one green dot in the corner of the hand they followed, stacked
+     downwards if more than one tie came in a row */
+  .ties{position:absolute; left:2px; top:2px; display:flex; flex-direction:column;
+        gap:2px; pointer-events:none; z-index:2}
+  .ties i{display:block; width:7px; height:7px; border-radius:50%;
+          background:#2E7D46; border:1px solid #fff}
+  tr.der td{height:clamp(14px,1.9vw,19px); font-size:clamp(8px,1.05vw,11px);
+            color:#55524a; font-weight:700; background:#FCFCFA}
+  tr.der td.lab{background:#fff}
+  #hgrid td,#hgrid th{font-size:clamp(8px,1.05vw,11px); height:clamp(16px,2.1vw,21px)}
+  #hgrid th{background:#F8CBAD; color:var(--gold); font-weight:800}
+  #hgrid td.seglab{background:#FBF3DF; color:var(--gold); font-weight:800; font-size:9px}
+  #hgrid td.hw{font-family:"IBM Plex Mono",Menlo,monospace; letter-spacing:.09em;
+               font-size:clamp(9px,1.2vw,12px); color:var(--ink)}
+  .seg{background:#F8CBAD; color:var(--gold); font-size:9px; letter-spacing:.06em}
+  td.segend, th.segend{border-right:3px solid #1b1a17}
+  td.refcol{background:#FBF3DF}
+  /* the pair that made a candidate: the vertical structure's hand 1 and the
+     horizontal structure's first hand */
+  td.src{background:#FFF59D}
+  td.srcnow{background:#FFE082; box-shadow:inset 0 0 0 3px #96762F}
+  #srckey{font-size:10px; font-weight:700; color:var(--dim); letter-spacing:.02em}
+  #srckey i{display:inline-block; width:11px; height:11px; vertical-align:-1px;
+            background:#FFF59D; border:1px solid #cfcdc4; margin:0 3px 0 7px}
+  #srckey b{display:inline-block; width:11px; height:11px; vertical-align:-1px;
+            background:#FFE082; border:2px solid #96762F; margin:0 3px 0 7px}
+  .ball{display:flex; position:relative; width:min(24px,82%); aspect-ratio:1; margin:0 auto;
+        border-radius:50%; align-items:center; justify-content:center; color:#fff;
+        font-size:clamp(9px,1.5vw,13px); font-weight:900}
+  .ball.B{background:var(--bank)} .ball.P{background:var(--play)}
+  .ball.picked{box-shadow:0 0 0 2px #fff, 0 0 0 5px var(--gold)}
+  .ball.picked::after{content:''; position:absolute; width:10px; height:10px; border-radius:50%;
+        border:2px solid #fff; right:-6px; bottom:-6px; background:var(--gold)}
+  .ball.win::after{background:#2E7D46}
+  .ball.lose::after{background:#55524a}
+  td.next{outline:3px solid var(--gold); outline-offset:-3px}
+
+  /* THE LINE */
+  .line{display:flex; align-items:flex-end; gap:2px; width:100%; margin-bottom:7px}
+  .line:last-child{margin-bottom:0}
+  .lcell{flex:1 1 0; min-width:0; max-width:34px; display:flex; flex-direction:column;
+         align-items:center}
+  .ldot{width:100%; max-width:30px; aspect-ratio:1; border-radius:50%}
+  .ldot.B{background:var(--bank)} .ldot.P{background:var(--play)} .ldot.T{background:#2E7D46}
+  .lbar{height:4px; width:100%; margin-top:3px; border-radius:2px}
+  .lbar.on{background:var(--gold)}
+  .lnum{font-size:8.5px; color:var(--dim); height:9px; line-height:9px; font-weight:700}
+
+  /* buttons */
+  #pad{position:fixed; left:0; right:0; bottom:0; background:rgba(232,236,228,.97);
+       border-top:2px solid var(--ink); padding:10px 12px calc(6px + env(safe-area-inset-bottom));
+       display:flex; gap:7px; justify-content:center; flex-wrap:wrap; z-index:40}
+  #pad .in{display:flex; gap:9px; width:100%; max-width:1176px; margin:0 auto; flex-wrap:wrap}
+  /* raised 3D buttons: a lit face, a darker base underneath, and a press
+     that sinks the face onto its base */
+  button{--face:#ffffff; --face2:#e9e6dd; --base:#9d9888; --text:var(--ink);
+         font-family:inherit; font-weight:800; color:var(--text);
+         padding:11px 12px; font-size:13px; cursor:pointer; position:relative;
+         border:1px solid rgba(0,0,0,.18); border-radius:12px;
+         background:linear-gradient(180deg, var(--face) 0%, var(--face2) 100%);
+         box-shadow:0 5px 0 var(--base), 0 7px 10px rgba(0,0,0,.22),
+                    inset 0 1px 0 rgba(255,255,255,.55);
+         transition:transform .06s, box-shadow .06s; margin-bottom:5px}
+  button:active{transform:translateY(4px);
+         box-shadow:0 1px 0 var(--base), 0 2px 4px rgba(0,0,0,.2),
+                    inset 0 1px 0 rgba(255,255,255,.4)}
+  #bB{--face:#B4473B; --face2:#8C2F26; --base:#5A1C16; --text:#fff;
+      flex:2 1 110px; font-size:18px; letter-spacing:.04em; text-shadow:0 1px 0 rgba(0,0,0,.35)}
+  #bP{--face:#355C8C; --face2:#1E3A5F; --base:#11223A; --text:#fff;
+      flex:2 1 110px; font-size:18px; letter-spacing:.04em; text-shadow:0 1px 0 rgba(0,0,0,.35)}
+  #bT{--face:#45A062; --face2:#2E7D46; --base:#1B4D2A; --text:#fff;
+      flex:1 1 70px; font-size:16px; letter-spacing:.04em; text-shadow:0 1px 0 rgba(0,0,0,.35)}
+  #bU{--face:#F3F0E8; --face2:#DCD7C8; --base:#8F8A7A}
+  #bN{--face:#FFE7A3; --face2:#F2C14E; --base:#9C7616}
+  #bS{--face:#D9ECF7; --face2:#A9CDE3; --base:#5C849C}
+  .small{flex:1 1 70px; font-size:13px}
+  #modebar button.on, #unitrow button.on{--face:#3a3833; --face2:#1b1a17; --base:#000; --text:#fff}
+  #bBet{--face:#45A062; --face2:#2E7D46; --base:#1B4D2A; --text:#fff}
+  textarea{width:100%; height:70px; font-family:"IBM Plex Mono",Menlo,monospace; font-size:12px;
+           border:2px solid var(--rule); padding:7px}
+  .hide{display:none !important}
+  /* ROAD panel */
+  #road .top{display:flex; gap:14px; align-items:center; flex-wrap:wrap}
+  #phase{font-weight:900; font-size:15px; padding:6px 14px; border-radius:9px; color:#fff;
+         background:#8a8672; letter-spacing:.05em}
+  #phase.DEEP{background:#5A3E8C} #phase.STRETCH{background:#2E7D46}
+  #roadfacts{font-size:12.5px; font-weight:700; color:#55524a; line-height:1.6}
+  #roadfacts b{color:var(--ink)}
+  #rhythm{font-family:"IBM Plex Mono",Menlo,monospace; font-size:13px; letter-spacing:.06em}
+  #rcall{display:flex; align-items:center; gap:12px; margin-top:10px; padding:10px 12px;
+         border-radius:10px; background:#F4F2EC}
+  #rcall.live{background:#EAF5EC; outline:3px solid #2E7D46}
+  #rball{width:46px; height:46px; border-radius:50%; display:flex; align-items:center;
+         justify-content:center; font-weight:900; font-size:24px; color:#fff; background:#C8C4B4;
+         flex:0 0 46px}
+  #rball.B{background:var(--bank)} #rball.P{background:var(--play)}
+  #rtxt{font-size:13px; font-weight:700; line-height:1.45}
+  #rtxt small{display:block; font-weight:600; color:var(--dim); font-size:11.5px}
+  #rrec{margin-top:8px; font-size:12px; font-weight:700; color:#55524a}
+  button.tiny{padding:5px 12px; font-size:11px; margin-bottom:3px; border-radius:9px;
+              box-shadow:0 3px 0 var(--base), 0 4px 6px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.55)}
+  button.tiny:active{transform:translateY(2px)}
+  /* a change, boxed in the grid */
+  tr.der td.chg{box-shadow:inset 0 0 0 2px #C8102E; background:#FDE2C4; color:#8C2F26; font-weight:900}
+  /* the change popup */
+  #pop{position:fixed; top:calc(12px + env(safe-area-inset-top, 0px));
+       right:calc(12px + env(safe-area-inset-right, 0px)); z-index:60;
+       width:min(300px, calc(100vw - 24px)); pointer-events:none}
+  #pop .box{background:#fff; border:3px solid #C8102E; border-radius:12px;
+            padding:10px 14px; box-shadow:0 8px 24px rgba(0,0,0,.28)}
+  #pop .ttl{font-size:11px; font-weight:900; letter-spacing:.1em; color:#C8102E; margin-bottom:4px}
+  #pop .ev{font-size:16px; font-weight:800; line-height:1.4}
+  #pop .ev small{font-size:11px; font-weight:700; color:var(--dim); margin-left:6px}
+  #modebar{display:flex; gap:7px; margin-bottom:12px; flex-wrap:wrap}
+  #modebar button{flex:1 1 150px; padding:9px 8px; font-size:12px; line-height:1.35}
+  #modebar button .t{display:block; font-size:13px}
+  #modebar button .m{display:block; font-weight:600; color:var(--dim); font-size:10.5px;
+                     margin-top:2px}
+  #modebar button.on .m{color:#C8C4B4}
+  .ball.skip{opacity:.95; box-shadow:0 0 0 2px #fff, 0 0 0 5px #C8C4B4}
+  .ball.skip::after{content:''; position:absolute; width:8px; height:8px; border-radius:50%;
+        border:2px solid #fff; right:-5px; bottom:-5px; background:#C8C4B4}
+  .ball.skip.wouldwin::after{background:#9CCFAE}
+  .ball.open{box-shadow:0 0 0 2px #fff, 0 0 0 5px var(--gold)}
+  #decide{display:flex; gap:7px; margin-top:11px; justify-content:center; flex-wrap:wrap}
+  #decide button{flex:1 1 110px; max-width:160px; padding:12px 10px; font-size:14px}
+  #trendline{margin-top:10px; font-size:12px; line-height:1.6; color:#55524a;
+             font-family:"IBM Plex Mono",Menlo,monospace; word-break:break-word}
+  #trendline .dir{font-weight:800; font-family:inherit}
+  #trendline .rising{color:#2E7D46} #trendline .falling{color:var(--bank)}
+  #trendline .level{color:var(--dim)}
+  .six{display:flex; gap:5px; margin-top:4px; flex-wrap:wrap}
+  .sixslot{flex:1; aspect-ratio:1; border:2px dashed var(--rule); border-radius:50%;
+           display:flex; align-items:center; justify-content:center; font-weight:900;
+           font-size:17px; color:var(--rule); max-width:46px}
+  .sixslot.B{border-style:solid; background:var(--bank); border-color:var(--bank); color:#fff}
+  .sixslot.P{border-style:solid; background:var(--play); border-color:var(--play); color:#fff}
+  .sixslot.lost{opacity:.4}
+  /* THE CARD */
+  #cardwrap{display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap}
+  #stakebox{flex:0 0 190px}
+  #stake{font-size:46px; font-weight:900; line-height:1; letter-spacing:-.02em}
+  #stakesub{font-size:11px; color:var(--dim); font-weight:700; margin-top:4px; line-height:1.45}
+  #unitrow{display:flex; gap:6px; margin-top:9px}
+  #unitrow button{flex:1; padding:7px 4px; font-size:12px}
+  #cardmid{flex:1 1 260px; min-width:0}
+  .ctally{display:flex; align-items:baseline; gap:10px; margin-bottom:8px}
+  .ctally .big{font-size:40px; font-weight:900; line-height:1;
+               font-variant-numeric:tabular-nums}
+  .ctally .cap{font-size:10px; font-weight:800; letter-spacing:.08em; color:var(--dim)}
+  .stoprow{font-size:11.5px; color:#55524a; font-weight:700; line-height:1.7}
+  .stoprow b{font-variant-numeric:tabular-nums}
+  #ladder{display:flex; gap:4px; flex-wrap:wrap; margin-top:10px}
+  .lstep{width:30px; text-align:center; font-size:9.5px; font-weight:800; color:var(--dim)}
+  .lstep .m{display:block; height:26px; line-height:24px; border:2px solid var(--rule);
+            border-radius:3px; font-size:13px; color:var(--rule); margin-top:2px}
+  .lstep .m.W{background:#2E7D46; border-color:#2E7D46; color:#fff}
+  .lstep .m.L{background:var(--bank); border-color:var(--bank); color:#fff}
+  #verdict{margin-top:11px; padding:10px 12px; font-weight:800; font-size:14px;
+           border:2px solid var(--ink); background:#fff}
+  #verdict.go{background:#1b1a17; color:#fff; border-color:#1b1a17}
+  #verdict.win{background:#2E7D46; color:#fff; border-color:#2E7D46}
+  #verdict.out{background:var(--bank); color:#fff; border-color:var(--bank)}
+  .fired{font-family:"IBM Plex Mono",Menlo,monospace; font-size:11.5px; line-height:1.7;
+         color:#55524a; word-break:break-word}
+  .fired .w{color:#2E7D46; font-weight:800} .fired .l{color:var(--bank); font-weight:800}
+</style>
+</head>
+<body>
+
+<div id="top"><h1><span class="a">Bacc</span><span class="b">arat</span></h1>
+  <div class="tright">
+    <span id="lastin">no hands yet</span>
+    <button id="bSound" class="tiny">Sound: On</button>
+    <button id="bTop" class="tiny">Top: Hide</button>
+    <span class="sub">build 17</span>
+  </div></div>
+
+
+
+<div id="topbox">
+<div id="modebar">
+  <button id="mWatch"><span class="t">YOUR CALL</span>
+    <span class="m">shows each match &middot; you tap Bet or Pass</span></button>
+  <button id="mSix"><span class="t">THE SIX</span>
+    <span class="m">bets the first 6 Banker matches, then stops</span></button>
+  <button id="mFirst"><span class="t">FIRST SIX</span>
+    <span class="m">bets the first 6 matches, B or P, then stops</span></button>
+  <button id="mAll"><span class="t">EVERY MATCH</span>
+    <span class="m">bets every match, about 18 a shoe</span></button>
+</div>
+
+<div class="pair">
+  <div class="card">
+    <div class="lbl">NEXT HAND</div>
+    <div id="callwrap">
+      <div id="call">&ndash;</div>
+      <div id="calltxt">waiting</div>
+      <div id="callsub"></div>
+      <div id="trendline"></div>
+      <div id="decide" class="hide">
+        <button id="bBet">BET IT</button>
+        <button id="bPass">PASS</button>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="lbl">THIS SHOE</div>
+    <div class="score">
+      <div><div class="n" id="sHands">0</div><div class="k">HANDS</div></div>
+      <div><div class="n" id="sCalls">0</div><div class="k">CALLS</div></div>
+      <div><div class="n" id="sRight">0</div><div class="k">RIGHT</div></div>
+      <div><div class="n" id="sPct">&ndash;</div><div class="k">HIT RATE</div></div>
+    </div>
+    <div class="lbl" style="margin-top:12px">THE SIX</div><!--six-->
+    <div class="six" id="sixrow"></div>
+    <div class="lbl" style="margin-top:12px">EVERY CALL IN THIS SHOE</div>
+    <div class="fired" id="firedlist">none yet</div>
+  </div>
+</div>
+
+</div><!--topbox-->
+
+<div class="card" id="road">
+  <div class="lbl" style="display:flex; align-items:center; justify-content:space-between; gap:8px">
+    <span>ROAD &nbsp;&middot;&nbsp; the Big Road's phase, and the STRETCH read</span>
+    <button id="bRoad" class="tiny">Hide</button></div>
+  <div id="roadbody">
+  <div class="top">
+    <div id="phase">&ndash;</div>
+    <div id="roadfacts"></div>
+  </div>
+  <div id="rcall"><div id="rball">&ndash;</div><div id="rtxt"></div></div>
+  <div id="rrec"></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="lbl" style="display:flex; align-items:center; justify-content:space-between; gap:8px">
+    <span>THE CARD &nbsp;&middot;&nbsp; flat stake, never changed</span>
+    <button id="bCard" class="tiny">Hide</button></div>
+  <div id="cardwrap">
+    <div id="stakebox">
+      <div id="stake">$100</div>
+      <div id="stakesub">every bet, the same</div>
+      <div id="unitrow">
+        <button id="u100">$100</button>
+        <button id="u50">$50</button>
+        <button id="uoff">card off</button>
+      </div>
+    </div>
+    <div id="cardmid">
+      <div class="ctally">
+        <span class="big" id="cCount">0</span><span class="cap">COUNT</span>
+        <span class="big" id="cPL">$0</span><span class="cap">THIS SHOE</span>
+      </div>
+      <div class="stoprow">
+        a win is <b>+1</b>, a loss is <b>&minus;1</b><br>
+        leave at <b id="cUp">+2</b> &nbsp;&rarr;&nbsp; you have your <b>$200</b><br>
+        leave at <b id="cDown">&minus;4</b> &nbsp;&rarr;&nbsp; you are <b>$400</b> down
+      </div>
+      <div id="ladder"></div>
+      <div id="verdict">waiting for the shoe</div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="lbl">THE SHOE &nbsp;&middot;&nbsp; shaded column = the reference structure of its segment</div>
+  <div id="srckey" style="margin:-3px 0 8px">THE TWO OPENINGS<i></i>made a candidate<b></b>making
+    the one in front of you now</div>
+  <table id="grid"></table>
+</div>
+
+<div class="card">
+  <div class="lbl">HORIZONTAL STRUCTURES &nbsp;&middot;&nbsp; read across the segment</div>
+  <table id="hgrid"></table>
+</div>
+
+<div class="card">
+  <div class="lbl">THE LINE</div>
+  <div id="lines"></div>
+</div>
+
+<div class="card hide" id="savebox">
+  <div class="lbl">THIS SHOE &nbsp;&middot;&nbsp; copy this and send it to me</div>
+  <textarea id="savetxt" readonly style="height:150px"></textarea>
+  <div style="margin-top:8px; display:flex; gap:7px; flex-wrap:wrap; align-items:center">
+    <button id="bCopy">Copy</button>
+    <button id="bFile">Save as a file</button>
+    <button id="bClose">Close</button>
+    <span id="savestat" style="font-size:11.5px; color:var(--dim); font-weight:700"></span>
+  </div>
+</div>
+
+<div class="card" id="loadcard">
+  <div class="lbl">LOAD A SHOE &nbsp;&middot;&nbsp; paste an order string (B, P and T) or a saved file</div>
+  <textarea id="paste" placeholder="BBBPPBPBBBBPPPBBPBPBPBBBPPPBPBBPPPPPPBBBPPPBPBBBBPBBPPPTBPTPPBPBPBP"></textarea>
+  <div style="margin-top:8px"><button id="bLoad">Load it</button></div>
+</div>
+
+<div id="pop" class="hide"><div class="box">
+  <div class="ttl">CHANGE</div>
+  <div id="popbody"></div>
+</div></div>
+
+<div id="pad"><div class="in">
+  <button id="bB">BANKER</button>
+  <button id="bP">PLAYER</button>
+  <button id="bT">TIE</button>
+  <button id="bU" class="small">Undo</button>
+  <button id="bN" class="small">New</button>
+  <button id="bS" class="small">Save</button>
+</div></div>
+
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+
+/* log  = every hand dealt, ties included, in dealing order
+   seq  = the B/P hands only -- this is what builds the structures
+   picks= one entry per call made, in dealing order                      */
+var log = [], seq = [], picks = [], skipped = [], cands = [], ties = {};
+
+/* In YOUR CALL mode nothing is bet until you say so. decisions[idx] is
+   'bet' or 'pass'; anything undecided when the hand is dealt is a pass. */
+var decisions = {};
+try{ decisions = JSON.parse(localStorage.getItem('samecolour_dec')||'{}') || {}; }catch(e){}
+function saveDec(){ try{ localStorage.setItem('samecolour_dec',
+                         JSON.stringify(decisions)); }catch(e){} }
+
+/* which six.  'six'  = the first six BANKER matches  (best measured: -0.996%)
+                'first6' = the first six matches of either colour (-1.202%)
+                'all'  = every match, 18 a shoe                   (-1.314%)  */
+var MODE = 'watch';
+try{ MODE = localStorage.getItem('samecolour_mode') || 'watch'; }catch(e){}
+var CAP = 6;
+
+/* THE CARD.  Every bet is one UNIT, flat, never changed.
+   A win is +1, a loss is -1.  Walk at +$200 or -$400.          */
+var UNIT = 100, WALK = true;
+try{ UNIT = parseInt(localStorage.getItem('samecolour_unit'),10) || 100; }catch(e){}
+try{ WALK = localStorage.getItem('samecolour_walk') !== 'off'; }catch(e){}
+function upTarget(){   return Math.round(200/UNIT); }   /* +2 at $100, +4 at $50 */
+function downTarget(){ return Math.round(400/UNIT); }   /* -4 at $100, -8 at $50 */
+
+function save(){ try{ localStorage.setItem('samecolour', JSON.stringify(log)); }catch(e){} }
+function load(){ try{ var v = localStorage.getItem('samecolour');
+                      if(v) log = JSON.parse(v) || []; }catch(e){ log = []; } }
+
+/* ---- the structures ---- */
+function cols(){                      /* st[c] = array of up to 4 colours */
+  var st = [], i;
+  for(i=0;i<16;i++) st.push([]);
+  for(i=0;i<seq.length && i<64;i++) st[Math.floor(i/4)].push(seq[i]);
+  return st;
+}
+
+/* ---- THE ONLY RULE ----
+   idx is the position in seq of the hand about to be dealt (0-based).
+   c = its structure, h = its hand inside that structure.
+   first = the first structure of c's segment: the hands of that structure
+   are the opening colours of the four horizontal structures.
+   Call only when the vertical structure's opening colour equals the
+   horizontal structure's opening colour -- then call that colour.      */
+function sameCall(idx){
+  if(idx >= 64) return null;
+  var c = Math.floor(idx/4), h = idx%4;
+  if(h === 0) return null;            /* hand 1 opens the vertical structure itself */
+  var seg = Math.floor(c/4), first = seg*4;
+  if(c === first) return null;        /* this structure IS the horizontal start */
+  var st = cols();
+  var v = st[c][0];                   /* vertical structure opens with */
+  var hz = st[first][h];              /* horizontal structure opens with */
+  if(v === undefined || hz === undefined) return null;
+  return (v === hz) ? v : null;
+}
+
+/* The six.  sameCall says a match is there; this says whether we bet it.
+   madeSoFar is how many bets the shoe has already taken.               */
+function theCall(idx, madeSoFar, count){
+  var side = sameCall(idx);
+  if(!side) return null;
+  if(WALK && MODE !== 'watch'){
+    if(count === undefined) count = countNow();
+    if(count >= upTarget() || count <= -downTarget()) return null;
+  }
+  if(MODE === 'watch') return decisions[idx] === 'bet' ? side : null;
+  if(MODE === 'all') return side;
+  if(madeSoFar === undefined) madeSoFar = picks.length;
+  if(madeSoFar >= CAP) return null;
+  if(MODE === 'six' && side !== 'B') return null;
+  return side;
+}
+
+function why(idx){
+  if(idx >= 64) return 'the shoe is full — 64 hands';
+  var c = Math.floor(idx/4), h = idx%4;
+  var seg = Math.floor(c/4), first = seg*4;
+  var st = cols();
+  if(h === 0) return 'hand 1 of structure ' + (c+1) + '. This hand is what the vertical '
+      + 'structure opens with, so there is nothing yet to compare it to.';
+  if(c === first) return 'structure ' + (c+1) + ' is the first of segment ' + (seg+1)
+      + '. Its hands are the openings of the four horizontal structures, so it is the '
+      + 'reference, never a bet.';
+  var v = st[c][0], hz = st[first][h];
+  if(v === undefined || hz === undefined) return 'waiting for the structure to open.';
+  if(v !== hz) return 'structure ' + (c+1) + ' opens ' + v + ', horizontal structure ' + h
+      + ' opens ' + hz + '. They differ, so no bet on this hand.';
+  var wk = walked();
+  if(wk > 0) return 'you are $' + (countNow()*UNIT) + ' up. The card says leave the shoe '
+      + 'here \u2014 there is still a match on this hand, but it is not your bet.';
+  if(wk < 0) return 'you are $' + (countNow()*UNIT) + ' down. The card says leave the shoe '
+      + 'here \u2014 there is still a match on this hand, but it is not your bet.';
+  if(picks.length >= CAP) return 'the six are spent. There is a match here \u2014 structure '
+      + (c+1) + ' and horizontal structure ' + h + ' both open ' + v
+      + ' \u2014 but this shoe has had its six bets.';
+  if(MODE === 'six') return 'there is a match here, on ' + (v==='B'?'Banker':'Player')
+      + '. The six take Banker matches only, so this one is passed over.';
+  return 'match.';
+}
+
+/* the running count: +1 for every win, -1 for every loss */
+function countNow(){
+  var n = 0;
+  for(var i=0;i<picks.length;i++) n += picks[i].ok ? 1 : -1;
+  return n;
+}
+function walked(){
+  if(!WALK) return 0;
+  var n = countNow();
+  if(n >= upTarget())   return 1;    /* the $200 is yours */
+  if(n <= -downTarget())return -1;   /* the $400 is gone  */
+  return 0;
+}
+
+/* ---- rebuild everything from log ---- */
+/* ---- ROAD ----
+   Big Road columns: a new column each time the colour changes.
+   DEEP    : the current column is 3+ deep, or the last 3 finished columns
+             average 3+.
+   STRETCH : the last 3 finished columns average 1.5 or less (it is chopping).
+   STRETCH read: bet the colour that leads along this row of the segment
+   (the horizontal count); if level, the diagonal count; if still level,
+   the chop (the other colour from the last hand).
+   On your first 9 logged shoes this read was 68 of 114 (60%).           */
+function roadCols(a){ var c = [];
+  a.forEach(function(x){ if(c.length && c[c.length-1].c === x) c[c.length-1].n++;
+                         else c.push({ c:x, n:1 }); });
+  return c; }
+function phaseOf(a){
+  var c = roadCols(a); if(c.length < 4) return null;
+  var cur = c[c.length-1], f = c.slice(-4,-1), L = (f[0].n + f[1].n + f[2].n)/3;
+  if(cur.n >= 3 || L >= 3) return 'DEEP';
+  if(L <= 1.5) return 'STRETCH';
+  return null;
+}
+function leadOf(arr){ var b = 0; arr.forEach(function(x){ if(x === 'B') b++; });
+  var p = arr.length - b; return b > p ? 'B' : (p > b ? 'P' : null); }
+function stretchCall(a){
+  var i = a.length; if(i < 1 || i >= 64) return null;
+  if(phaseOf(a) !== 'STRETCH') return null;
+  var c = Math.floor(i/4), h = i%4, f = Math.floor(c/4)*4, st = [], k;
+  for(k=0;k<16;k++) st.push(a.slice(k*4, k*4+4));
+  var hz = []; for(k=f;k<c;k++) if(st[k][h]) hz.push(st[k][h]);
+  var dg = [];
+  for(k=1;k<=3;k++){ if(c-k>=0 && h-k>=0) dg.push(st[c-k][h-k]); if(c-k>=0 && h+k<=3) dg.push(st[c-k][h+k]); }
+  var H = leadOf(hz), D = leadOf(dg), last = a[i-1];
+  if(H) return { side:H, why:'row ' + (h+1) + ' of the segment leads ' + H + ' (' + hz.join('') + ')' };
+  if(D) return { side:D, why:'row is level; the diagonal leads ' + D };
+  return { side: last === 'B' ? 'P' : 'B', why:'row and diagonal level; the chop' };
+}
+var roadPicks = [];
+/* STRETCH over every shoe this app has kept (New puts the shoe in) */
+function archiveRecord(){
+  var n = 0, w = 0;
+  (typeof ARCH !== 'undefined' ? ARCH : []).forEach(function(o){
+    var a = o.split('').filter(function(x){ return x !== 'T'; });
+    for(var i=1;i<Math.min(64, a.length);i++){
+      var r = stretchCall(a.slice(0,i)); if(!r) continue;
+      n++; if(a[i] === r.side) w++;
+    }
+  });
+  return 'saved shoes (' + (typeof ARCH !== 'undefined' ? ARCH.length : 0) + '): '
+    + (n ? w + ' of ' + n + ' (' + Math.round(w*100/n) + '%)' : 'none yet');
+}
+
+function rebuild(){
+  seq = []; picks = []; skipped = []; cands = []; ties = {}; roadPicks = [];
+  var count = 0;
+  for(var i=0;i<log.length;i++){
+    var x = log[i];
+    if(x === 'T'){
+      /* a tie belongs to the hand that comes AFTER it: deal P, P, tie and
+         the dot sits in the corner of hand 3, waiting for that hand */
+      ties[seq.length] = (ties[seq.length]||0) + 1;
+      continue;
+    }
+    var idx = seq.length;
+    var rc = stretchCall(seq);
+    if(rc) roadPicks.push({ idx:idx, side:rc.side, ok:(rc.side === x) });
+    var match = sameCall(idx);
+    var side = match ? theCall(idx, picks.length, count) : null;
+    if(side){
+      var ok = (side === x);
+      picks.push({ idx:idx, side:side, ok:ok, n:picks.length+1 });
+      cands.push({ idx:idx, side:side, ok:ok, state:'bet' });
+      count += ok ? 1 : -1;
+    }
+    else if(match){
+      skipped.push({ idx:idx, side:match, ok:(match === x) });
+      cands.push({ idx:idx, side:match, ok:(match === x), state:'pass' });
+    }
+    seq.push(x);
+  }
+}
+
+/* the counts you read before deciding: how many of the called colour each
+   completed structure of this segment held, and this structure so far   */
+function trend(idx){
+  var c = Math.floor(idx/4), h = idx%4, f = Math.floor(c/4)*4;
+  var st = cols(), v = st[c][0], k, i, parts = [], n;
+  if(v === undefined) return null;
+  for(k=f;k<c;k++){
+    if(st[k].length < 4) continue;
+    n = 0; for(i=0;i<4;i++) if(st[k][i] === v) n++;
+    parts.push(st[k].join('') + '=' + n);
+  }
+  n = 0; for(i=0;i<h;i++) if(st[c][i] === v) n++;
+  return { side:v, run:parts, cur:st[c].slice(0,h).join(''), curn:n,
+           dir:(parts.length>=2
+                ? (function(){ var a=+parts[parts.length-2].split('=')[1],
+                                   b=+parts[parts.length-1].split('=')[1];
+                     return b>a ? 'rising' : (b<a ? 'falling' : 'level'); })()
+                : null) };
+}
+
+/* ---- CHANGES ----
+   C/D and C/N: a change is any flip from the structure before (C to D, D to C,
+   C to N, N to C).
+   D/J, Y/N, S/O: a change is two structures the same, then the third different
+   (Y, Y then N; S, S then O; and the other way round).                  */
+function rowVals(st){
+  var full = function(x){ return st[x].length === 4; };
+  var W = function(x){ return st[x].join(''); };
+  var R = { 'C/D':[], 'D/J':[], 'Y/N':[], 'S/O':[], 'C/N':[], 'SF':[], 'VCount B':[], 'VCount T':[] }, x, k;
+  for(x=0;x<16;x++){
+    R['C/D'].push(x>0 && full(x-1) && st[x].length ? (st[x-1][3]===st[x][0]?'C':'D') : null);
+    R['D/J'].push(st[x].length>=2 ? (st[x][0]===st[x][1]?'D':'J') : null);
+    R['Y/N'].push(st[x].length>=3 ? (st[x][0]===st[x][2]?'Y':'N') : null);
+    R['S/O'].push(full(x) ? (st[x][0]===st[x][3]?'S':'O') : null);
+    var cn = null;
+    if(full(x)){ cn = 'N'; for(k=0;k<x;k++) if(full(k) && W(k)===W(x)) cn = 'C'; }
+    R['C/N'].push(cn);
+    R['SF'].push(full(x) ? sf(W(x)) : null);
+    var vb = vcount(st, 0, x), vt = vcount(st, 3, x);
+    R['VCount B'].push(vb === '' ? null : vb);
+    R['VCount T'].push(vt === '' ? null : vt);
+  }
+  return R;
+}
+var FLIP = { 'C/D':1, 'C/N':1, 'SF':1, 'VCount B':1, 'VCount T':1 };
+function isChange(R, row, x){
+  var v = R[row];
+  if(!v[x]) return false;
+  if(FLIP[row]) return x>0 && !!v[x-1] && v[x-1] !== v[x];
+  return x>1 && !!v[x-1] && !!v[x-2] && v[x-2] === v[x-1] && v[x] !== v[x-1];
+}
+function changeText(R, row, x){
+  var v = R[row];
+  return FLIP[row] ? v[x-1] + ' \u2192 ' + v[x] : v[x-2] + ', ' + v[x-1] + ' \u2192 ' + v[x];
+}
+/* which rows are decided by the hand just dealt */
+var DECIDED = [['C/D','VCount B'], ['D/J'], ['Y/N'], ['S/O','C/N','SF','VCount T']];
+function showChanges(){
+  var idx = seq.length - 1; if(idx < 0) return;
+  var c = Math.floor(idx/4), h = idx%4, st = cols(), R = rowVals(st), ev = [];
+  DECIDED[h].forEach(function(row){
+    if(isChange(R, row, c)) ev.push('<div class="ev">' + row + ': ' + changeText(R, row, c)
+      + '<small>str ' + (c+1) + '</small></div>');
+  });
+  if(ev.length){ $('popbody').innerHTML = ev.join(''); $('pop').className = ''; }
+}
+
+/* a short tone for every input, so a missed tap is heard: low for Banker,
+   high for Player, two quick notes for a Tie */
+var SOUND = true, ACX = null;
+try{ SOUND = localStorage.getItem('samecolour_sound') !== 'off'; }catch(e){}
+function tone(freq, at, len){
+  var o = ACX.createOscillator(), g = ACX.createGain();
+  o.type = 'sine'; o.frequency.value = freq; o.connect(g); g.connect(ACX.destination);
+  var t = ACX.currentTime + at;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.start(t); o.stop(t + len + 0.02);
+}
+function beep(x){
+  if(!SOUND) return;
+  try{
+    if(!ACX){ var AC = window.AudioContext || window.webkitAudioContext; if(!AC) return; ACX = new AC(); }
+    if(ACX.state === 'suspended') ACX.resume();
+    if(x === 'B') tone(440, 0, 0.14);
+    else if(x === 'P') tone(880, 0, 0.14);
+    else { tone(660, 0, 0.08); tone(660, 0.12, 0.08); }
+  }catch(e){}
+}
+function showLast(x){
+  var el = $('lastin'), bp = seq.length;
+  el.className = x; el.textContent = 'hand ' + log.length + ' \u00b7 ' + (x==='B'?'BANKER':(x==='P'?'PLAYER':'TIE'));
+  el.classList.add('flash'); setTimeout(function(){ el.classList.remove('flash'); }, 160);
+}
+function deal(x){ if(seq.length>=64 && x!=='T') return;
+                  $('pop').className = 'hide';                     /* any input clears it */
+                  beep(x);
+                  log.push(x); save(); rebuild(); draw(); showLast(x);
+                  if(x !== 'T') showChanges(); }
+
+/* ---- the rows that are only there to be looked at ----
+   None of these is consulted by theCall(). They are the same columns the
+   spreadsheet has, so the screen reads the way the sheet reads.          */
+function sf(w){
+  var b = 0, i;
+  for(i=0;i<4;i++) if(w.charAt(i) === 'B') b++;
+  var m = Math.max(b, 4-b);
+  return m === 4 ? '40' : (m === 3 ? '31' : '22');
+}
+/* Diagonal counts, over four structures ending at structure c.
+   VCount B (bottom to top): hand 4 of c-3, hand 3 of c-2, hand 2 of c-1,
+                             hand 1 of c.
+   VCount T (top to bottom): hand 1 of c-3, hand 2 of c-2, hand 3 of c-1,
+                             hand 4 of c.
+   The count is how many of the four share the majority colour: 2, 3 or 4. */
+function vcount(st, h, c){
+  if(c < 3) return '';
+  var cells = [], k, b = 0;
+  for(k=0;k<4;k++){
+    var col = c-3+k, row = (h === 0) ? 3-k : k;
+    if(st[col][row] === undefined) return '';
+    cells.push(st[col][row]);
+  }
+  cells.forEach(function(x){ if(x === 'B') b++; });
+  return String(Math.max(b, 4-b));
+}
+
+/* ---- drawing ---- */
+function ball(col, pk){
+  var cls = 'ball ' + col + (pk ? ' picked ' + (pk.ok ? 'win' : 'lose') : '');
+  return '<div class="' + cls + '">' + col + '</div>';
+}
+
+function draw(){
+  var st = cols(), i, c, h, r;
+  var pickAt = {}; for(i=0;i<picks.length;i++) pickAt[picks[i].idx] = picks[i];
+  var skipAt = {}; for(i=0;i<skipped.length;i++) skipAt[skipped[i].idx] = skipped[i];
+  /* every pair of openings that produced a candidate in this shoe */
+  var srcAt = {};
+  for(i=0;i<cands.length;i++){
+    var ci = Math.floor(cands[i].idx/4), hi = cands[i].idx%4, fi = Math.floor(ci/4)*4;
+    srcAt[ci*4] = 1;            /* the vertical structure's hand 1 */
+    srcAt[fi*4 + hi] = 1;       /* the horizontal structure's first hand */
+  }
+  var nowSrc = {};
+  (function(){
+    var m = sameCall(seq.length);
+    if(!m) return;
+    var ci = Math.floor(seq.length/4), hi = seq.length%4, fi = Math.floor(ci/4)*4;
+    nowSrc[ci*4] = 1; nowSrc[fi*4 + hi] = 1;
+  })();
+  var nextIdx = seq.length;
+
+  /* ---- grid ---- */
+  var fullc = function(x){ return st[x].length === 4; };
+  var W = function(x){ return st[x].join(''); };
+  var drow = function(label, fn){
+    var o = '<tr class="der"><td class="lab">' + label + '</td>', k;
+    for(k=0;k<16;k++){
+      var r = fn(k), v = r, cl = [];
+      if(r && typeof r === 'object'){ v = r.v; if(r.cls) cl.push(r.cls); }
+      if(k%4===3) cl.push('segend');
+      o += '<td' + (cl.length ? ' class="' + cl.join(' ') + '"' : '') + '>' + (v||'') + '</td>';
+    }
+    return o + '</tr>';
+  };
+
+  var t = '<tr><td class="lab"></td>';
+  for(c=0;c<16;c++) t += '<th' + (c%4===3?' class="segend"':'') + '>' + (c+1) + '</th>';
+  t += '</tr><tr><td class="lab"></td>';
+  for(var s=0;s<4;s++) t += '<td class="seg segend" colspan="4">SEGMENT ' + (s+1) + '</td>';
+  t += '</tr>';
+
+  /* C/D -- this structure's hand 1 against the previous structure's hand 4 */
+  var RV = rowVals(st);
+  var mark = function(row){ return function(x){ var v = RV[row][x];
+    return v ? { v: v, cls: isChange(RV, row, x) ? 'chg' : '' } : ''; }; };
+  t += drow('C/D', mark('C/D'));
+  if(false) t += drow('C/D', function(x){
+    if(x === 0 || st[x-1].length < 4 || st[x].length < 1) return '';
+    return st[x-1][3] === st[x][0] ? 'C' : 'D'; });
+  /* VCount B -- Bankers in the hand 1 row over this structure and the three before it */
+  t += drow('VCount B', mark('VCount B'));
+  /* how many Bankers this structure holds -- read along a segment and you
+     see the colour taking over or dying away */
+  t += drow('B in structure', function(x){
+    if(!fullc(x)) return '';
+    var n = 0, k;
+    for(k=0;k<4;k++) if(st[x][k] === 'B') n++;
+    return n + 'B ' + (4-n) + 'P'; });
+
+  for(h=0;h<4;h++){
+    t += '<tr class="hands"><td class="lab">Hand ' + (h+1) + '</td>';
+    for(c=0;c<16;c++){
+      var cls = [];
+      if(c%4===3) cls.push('segend');
+      if(c%4===0) cls.push('refcol');
+      var idx = c*4+h;
+      if(srcAt[idx]) cls.push('src');
+      if(nowSrc[idx]) cls.push('srcnow');
+      if(idx === nextIdx) cls.push('next');
+      var v = st[c][h];
+      var bl = '';
+      if(v){
+        if(pickAt[idx]) bl = ball(v, pickAt[idx]);
+        else if(skipAt[idx]) bl = '<div class="ball skip ' + v
+              + (skipAt[idx].ok ? ' wouldwin' : '') + '">' + v + '</div>';
+        else bl = ball(v);
+      }
+      if(ties[idx]){
+        var dots = '';
+        for(var q=0;q<ties[idx];q++) dots += '<i></i>';
+        bl = '<span class="ties">' + dots + '</span>' + bl;
+      }
+      t += '<td' + (cls.length?' class="'+cls.join(' ')+'"':'') + '>' + bl + '</td>';
+    }
+    t += '</tr>';
+  }
+
+  t += drow('VCount T', mark('VCount T'));
+  t += drow('D/J', mark('D/J'));
+  if(false) t += drow('D/J', function(x){
+    return st[x].length < 2 ? '' : (st[x][0] === st[x][1] ? 'D' : 'J'); });
+  t += drow('H-3 Y/N', mark('Y/N'));
+  if(false) t += drow('H-3 Y/N', function(x){
+    return st[x].length < 3 ? '' : (st[x][0] === st[x][2] ? 'Y' : 'N'); });
+  t += drow('ES-S/O', mark('S/O'));
+  if(false) t += drow('ES-S/O', function(x){
+    return st[x].length < 4 ? '' : (st[x][0] === st[x][3] ? 'S' : 'O'); });
+  t += drow('Last two h3=h4', function(x){
+    return st[x].length < 4 ? '' : (st[x][2] === st[x][3] ? 'S' : 'O'); });
+  t += drow('C/N', mark('C/N'));
+  if(false) t += drow('C/N', function(x){
+    if(!fullc(x)) return '';
+    var w = W(x), k;
+    for(k=0;k<x;k++) if(fullc(k) && W(k) === w) return 'C';
+    return 'N'; });
+  t += drow('SF', mark('SF'));
+  $('grid').innerHTML = t;
+
+  /* ---- horizontal structures ---- */
+  var ht = '<tr><th style="width:clamp(64px,8.4vw,98px)">Segment</th><th>Row</th>'
+         + '<th>Structure</th><th>SF</th><th>D/J</th><th>Y/N</th><th>S/O</th></tr>';
+  for(s=0;s<4;s++){
+    for(h=0;h<4;h++){
+      ht += '<tr>';
+      if(h === 0) ht += '<td class="seglab" rowspan="4">SEGMENT ' + (s+1) + '</td>';
+      var w = '', okAll = true, j;
+      for(j=0;j<4;j++){
+        var ch = st[s*4+j][h];
+        if(ch === undefined){ okAll = false; break; }
+        w += ch;
+      }
+      ht += '<td>Hand ' + (h+1) + '</td>';
+      if(okAll){
+        ht += '<td class="hw">' + w + '</td><td>' + sf(w) + '</td>'
+            + '<td>' + (w[0]===w[1]?'D':'J') + '</td>'
+            + '<td>' + (w[0]===w[2]?'Y':'N') + '</td>'
+            + '<td>' + (w[0]===w[3]?'S':'O') + '</td>';
+      } else {
+        ht += '<td class="hw"></td><td></td><td></td><td></td><td></td>';
+      }
+      ht += '</tr>';
+    }
+  }
+  $('hgrid').innerHTML = ht;
+
+  /* ---- the line, in two rows ---- */
+  var SPLIT = 36, out = '', k = 0, dealtIdx = 0;
+  var pickIdxSet = {}; for(i=0;i<picks.length;i++) pickIdxSet[picks[i].idx] = 1;
+  for(var part=0; part<2; part++){
+    var from = part*SPLIT, to = Math.min(log.length, from+SPLIT);
+    if(from >= log.length && part===1) break;
+    out += '<div class="line">';
+    for(k=from;k<to;k++){
+      var x = log[k], marked = false;
+      if(x !== 'T'){
+        /* which seq index is this hand? */
+        var si = 0; for(var q=0;q<k;q++) if(log[q] !== 'T') si++;
+        marked = !!pickIdxSet[si];
+      }
+      out += '<div class="lcell"><div class="lnum">' + (k+1) + '</div>'
+           + '<div class="ldot ' + x + '"></div>'
+           + '<div class="lbar' + (marked?' on':'') + '"></div></div>';
+    }
+    out += '</div>';
+  }
+  $('lines').innerHTML = out || '<div style="color:#8a8672;font-size:12px">no hands yet</div>';
+
+  /* ---- mode buttons ---- */
+  $('mWatch').className = MODE === 'watch'  ? 'on' : '';
+  $('mSix').className   = MODE === 'six'    ? 'on' : '';
+  $('mFirst').className = MODE === 'first6' ? 'on' : '';
+  $('mAll').className   = MODE === 'all'    ? 'on' : '';
+
+  /* ---- the six ---- */
+  var sx = '';
+  var shown = (MODE === 'watch') ? cands : picks;
+  for(i=0;i<6;i++){
+    var pk = shown[i];
+    sx += '<div class="sixslot' + (pk ? ' ' + pk.side + (pk.ok?'':' lost') : '') + '">'
+        + (pk ? (pk.ok ? '\u2713' : '\u2717') : (i+1)) + '</div>';
+  }
+  $('sixrow').innerHTML = sx;
+
+  /* ---- THE CARD ---- */
+  $('u100').className = (WALK && UNIT===100) ? 'on' : '';
+  $('u50').className  = (WALK && UNIT===50)  ? 'on' : '';
+  $('uoff').className = WALK ? '' : 'on';
+  $('stake').textContent = '$' + UNIT;
+  $('cUp').textContent   = '+' + upTarget();
+  $('cDown').textContent = '\u2212' + downTarget();
+  var cnt = countNow();
+  $('cCount').textContent = (cnt>0?'+':'') + cnt;
+  $('cPL').textContent = (cnt<0?'\u2212$':'$') + Math.abs(cnt*UNIT);
+  $('cCount').style.color = cnt>0 ? '#2E7D46' : (cnt<0 ? 'var(--bank)' : 'var(--ink)');
+  $('cPL').style.color    = cnt>0 ? '#2E7D46' : (cnt<0 ? 'var(--bank)' : 'var(--ink)');
+
+  var lad = '', steps = Math.max(picks.length + 1, 8);
+  if(steps > 18) steps = 18;
+  for(i=0;i<steps;i++){
+    var pk2 = picks[i];
+    lad += '<div class="lstep">' + (i+1)
+         + '<span class="m' + (pk2 ? ' ' + (pk2.ok?'W':'L') : '') + '">'
+         + (pk2 ? (pk2.ok?'W':'L') : '&middot;') + '</span></div>';
+  }
+  $('ladder').innerHTML = lad;
+
+  var wk = walked(), vd = $('verdict');
+  if(!WALK){ vd.className = ''; vd.textContent =
+      'card off \u2014 no stop'; }
+  else if(MODE === 'watch' && wk === 0){ vd.className = 'go';
+    vd.textContent = 'BET $' + UNIT + ' when you take one. '
+      + (upTarget()-cnt) + ' more win' + ((upTarget()-cnt)===1?'':'s')
+      + ' ahead ends it, ' + (downTarget()+cnt) + ' more loss'
+      + ((downTarget()+cnt)===1?'':'es') + ' ends it.'; }
+  else if(MODE === 'watch'){ vd.className = wk>0 ? 'win' : 'out';
+    vd.textContent = (wk>0 ? 'The card says stop \u2014 you are $' + (cnt*UNIT) + ' up.'
+                           : 'The card says stop \u2014 you are $' + Math.abs(cnt*UNIT) + ' down.')
+      + ' Your call.'; }
+  else if(wk > 0){ vd.className = 'win';
+    vd.textContent = 'STOP. You are $' + (cnt*UNIT) + ' up \u2014 leave the shoe.'; }
+  else if(wk < 0){ vd.className = 'out';
+    vd.textContent = 'STOP. You are $' + Math.abs(cnt*UNIT) + ' down \u2014 leave the shoe.'; }
+  else { vd.className = 'go';
+    vd.textContent = 'BET $' + UNIT + ' on the next call. '
+      + (upTarget()-cnt) + ' more win' + ((upTarget()-cnt)===1?'':'s')
+      + ' ahead ends it, ' + (downTarget()+cnt) + ' more loss'
+      + ((downTarget()+cnt)===1?'':'es') + ' ends it.'; }
+
+  /* ---- the call ---- */
+  var match = sameCall(nextIdx);
+  var side  = theCall(nextIdx);
+  var cl = $('call');
+  var c2 = Math.floor(nextIdx/4), h2 = nextIdx%4, first2 = Math.floor(c2/4)*4;
+  var tr = match ? trend(nextIdx) : null;
+  var openCand = (MODE === 'watch' && !!match && !decisions[nextIdx]);
+
+  $('decide').className = openCand ? '' : 'hide';
+  $('trendline').innerHTML = '';
+
+  if(openCand){
+    cl.className = match; cl.textContent = match;
+    $('calltxt').textContent = 'CANDIDATE — ' + (match==='B'?'BANKER':'PLAYER');
+    $('callsub').textContent = 'structure ' + (c2+1) + ', hand ' + (h2+1)
+      + '. Both openings are ' + match + '. Your call.';
+  } else if(side){
+    cl.className = side; cl.textContent = side;
+    $('calltxt').textContent = 'BET ' + (side==='B'?'BANKER':'PLAYER');
+    $('callsub').textContent = 'structure ' + (c2+1) + ', hand ' + (h2+1)
+      + '. Structure ' + (c2+1) + ' opens ' + side + ' and horizontal structure ' + h2
+      + ' opens ' + side + ' (structure ' + (first2+1) + ', hand ' + (h2+1) + ').';
+  } else {
+    cl.className = ''; cl.textContent = '–';
+    $('calltxt').textContent = (MODE === 'watch' && match) ? 'passed' : 'no bet';
+    $('callsub').textContent = (MODE === 'watch' && decisions[nextIdx] === 'pass')
+      ? 'you passed this one.' : why(nextIdx);
+  }
+
+  if(tr && (openCand || side)){
+    var dir = tr.dir ? ' <span class="dir ' + tr.dir + '">' + tr.dir + '</span>' : '';
+    $('trendline').innerHTML = tr.side + ' in this segment: '
+      + (tr.run.length ? tr.run.join(' → ') : '—') + dir
+      + '<br>this structure so far: ' + (tr.cur || '—') + ' = ' + tr.curn;
+  }
+
+  /* ---- ROAD ---- */
+  (function(){
+    var c = roadCols(seq), ph = phaseOf(seq);
+    var pe = $('phase'); pe.className = ph || ''; pe.textContent = ph || (seq.length < 8 ? 'too early' : 'MIXED');
+    var cur = c.length ? c[c.length-1] : null;
+    var deepest = 0; c.forEach(function(x){ if(x.n > deepest) deepest = x.n; });
+    var rh = c.slice(-8).map(function(x){ return x.c + x.n; }).join('  ');
+    $('roadfacts').innerHTML = (cur ? 'now: <b>' + cur.c + ' ' + cur.n + ' deep</b> &nbsp;&middot;&nbsp; ' : '')
+      + 'deepest this shoe: <b>' + deepest + '</b><br>last columns: <span id="rhythm">' + (rh || '\u2013') + '</span>';
+    var rc = stretchCall(seq), w = $('rcall'), rb = $('rball');
+    if(rc){
+      w.className = 'live'; rb.className = rc.side; rb.textContent = rc.side;
+      $('rtxt').innerHTML = 'STRETCH \u2014 ' + (rc.side === 'B' ? 'BANKER' : 'PLAYER')
+        + '<small>' + rc.why + '</small>';
+    } else {
+      w.className = ''; rb.className = ''; rb.textContent = '\u2013';
+      $('rtxt').innerHTML = 'no road call<small>' + (ph === 'DEEP'
+        ? 'the road is going down \u2014 watch only' : 'waiting for the road to stretch') + '</small>';
+    }
+    var rw = 0; roadPicks.forEach(function(r){ if(r.ok) rw++; });
+    $('rrec').textContent = 'STRETCH calls this shoe: ' + (roadPicks.length ? rw + ' of ' + roadPicks.length
+      + ' (' + Math.round(rw*100/roadPicks.length) + '%)' : 'none yet') + '   \u00b7   ' + archiveRecord()
+      + '   \u00b7   your first 9 shoes: 68 of 114 (60%)';
+  })();
+
+  /* ---- score ---- */
+  var right = 0; for(i=0;i<shown.length;i++) if(shown[i].ok) right++;
+  $('sHands').textContent = seq.length;
+  $('sCalls').textContent = shown.length;
+  $('sRight').textContent = right;
+  $('sPct').textContent = shown.length ? Math.round(right*1000/shown.length)/10 + '%' : '–';
+
+  var fl = [];
+  for(i=0;i<shown.length;i++){
+    var p = shown[i], pc = Math.floor(p.idx/4)+1, ph = p.idx%4+1;
+    fl.push('<span class="' + (p.ok?'w':'l') + '">str ' + pc + ' h' + ph + ' ' + p.side
+            + (p.ok?' ✓':' ✗') + (MODE === 'watch' && p.state === 'bet' ? ' $' : '') + '</span>');
+  }
+  $('firedlist').innerHTML = fl.length ? fl.join(' &nbsp;&middot;&nbsp; ') : 'none yet';
+}
+
+/* The claude.ai viewer will not let a page hand over a file through a
+   plain link, so ask for the downloads capability when it is there.
+   null means this is an ordinary browser -- the link fallback is used. */
+var DL = null;
+if(window.claude && window.claude.use){
+  try{ window.claude.use('downloads').then(function(d){ DL = d; },
+                                           function(){}); }catch(e){}
+}
+
+function decide(d){
+  var idx = seq.length;
+  if(!sameCall(idx)) return;
+  decisions[idx] = d; saveDec(); rebuild(); draw();
+}
+$('bBet').onclick  = function(){ decide('bet'); };
+$('bPass').onclick = function(){ decide('pass'); };
+$('mWatch').onclick = function(){ setMode('watch'); };
+
+function setUnit(u){
+  if(u === 0){ WALK = false; }
+  else { WALK = true; UNIT = u; }
+  try{ localStorage.setItem('samecolour_unit', String(UNIT));
+       localStorage.setItem('samecolour_walk', WALK?'on':'off'); }catch(e){}
+  rebuild(); draw();
+}
+$('u100').onclick = function(){ setUnit(100); };
+$('u50').onclick  = function(){ setUnit(50);  };
+$('uoff').onclick = function(){ setUnit(0);   };
+
+function setMode(m){
+  MODE = m;
+  try{ localStorage.setItem('samecolour_mode', m); }catch(e){}
+  rebuild(); draw();
+}
+$('mSix').onclick   = function(){ setMode('six'); };
+$('mFirst').onclick = function(){ setMode('first6'); };
+$('mAll').onclick   = function(){ setMode('all'); };
+
+/* ---- buttons ---- */
+$('bB').onclick = function(){ deal('B'); };
+$('bP').onclick = function(){ deal('P'); };
+$('bT').onclick = function(){ deal('T'); };
+$('bU').onclick = function(){
+  $('pop').className = 'hide';
+  log.pop();
+  delete decisions[seq.length ? seq.length-1 : 0];
+  save(); saveDec(); rebuild(); draw();
+};
+var ARCH = [];
+try{ ARCH = JSON.parse(localStorage.getItem('samecolour_arch') || '[]') || []; }catch(e){ ARCH = []; }
+function archiveShoe(){
+  if(seq.length < 8) return;
+  var o = log.join('');
+  if(ARCH.indexOf(o) >= 0) return;
+  ARCH.push(o);
+  try{ localStorage.setItem('samecolour_arch', JSON.stringify(ARCH)); }catch(e){}
+}
+$('bN').onclick = function(){
+  archiveShoe();
+  $('pop').className = 'hide'; $('lastin').className = ''; $('lastin').textContent = 'new shoe';
+  log = []; decisions = {}; save(); saveDec(); rebuild(); draw();
+};
+
+function shoeText(){
+  var d = new Date(), pad = function(n){ return (n<10?'0':'')+n; };
+  var stamp = d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())
+            + ' ' + pad(d.getHours())+':'+pad(d.getMinutes());
+  var right = 0, i; for(i=0;i<picks.length;i++) if(picks[i].ok) right++;
+  var lines = ['SHOE ' + stamp,
+    log.length + ' hands   Banker ' + seq.filter(function(x){return x==='B';}).length
+      + '   Player ' + seq.filter(function(x){return x==='P';}).length
+      + '   Ties ' + log.filter(function(x){return x==='T';}).length,
+    'sequence  ' + seq.join(''),
+    'order     ' + log.join(''),
+    '',
+    'SAME COLOUR  mode ' + MODE + '  unit $' + (WALK?UNIT:0)
+      + '  count ' + countNow() + '  $' + (countNow()*UNIT),
+    '  calls ' + picks.length + '  right ' + right
+      + (picks.length ? '  ' + Math.round(right*1000/picks.length)/10 + '%' : '')];
+  lines.push('');
+  var rwin = 0; roadPicks.forEach(function(r){ if(r.ok) rwin++; });
+  lines.push('ROAD STRETCH calls ' + roadPicks.length + '  right ' + rwin);
+  roadPicks.forEach(function(r){ lines.push('  hand ' + (r.idx+1) + '  str ' + (Math.floor(r.idx/4)+1)
+    + ' h' + (r.idx%4+1) + '  ' + r.side + '  ' + (r.ok ? 'WIN' : 'lose')); });
+  lines.push('');
+  lines.push('EVERY CANDIDATE  (what the rule offered, and what you did)');
+  for(i=0;i<cands.length;i++){
+    var cd = cands[i], tr2 = trend(cd.idx);
+    lines.push('  str ' + (Math.floor(cd.idx/4)+1) + ' hand ' + (cd.idx%4+1)
+      + '  ' + cd.side + '  ' + (cd.state === 'bet' ? 'BET ' : 'pass')
+      + '  ' + (cd.ok ? 'would win ' : 'would lose')
+      + '  | ' + (tr2 ? (tr2.run.join(' -> ') + '  this str ' + (tr2.cur||'-')
+                         + '=' + tr2.curn) : ''));
+  }
+  return { text: lines.join('\n'),
+           name: 'samecolour_' + stamp.replace(/[: ]/g,'-') + '.txt' };
+}
+
+function putFile(t){
+  /* a plain link works in an ordinary browser; on claude.ai it does nothing,
+     which is why the text box above it is the one that always works. */
+  try{
+    var blob = new Blob([t.text], {type:'text/plain'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = t.name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    return true;
+  }catch(e){ return false; }
+}
+
+$('bS').onclick = function(){
+  if(!log.length){ return; }
+  var t = shoeText();
+  $('savetxt').value = t.text;
+  $('savebox').className = 'card';
+  $('savestat').textContent = 'copy the text, or try the file button';
+  try{ $('savetxt').focus(); $('savetxt').setSelectionRange(0, t.text.length); }catch(e){}
+  $('savebox').scrollIntoView({block:'start'});
+};
+
+$('bCopy').onclick = function(){
+  var t = $('savetxt').value;
+  var done = function(){ $('savestat').textContent = 'copied \u2014 paste it into the chat'; };
+  var fail = function(){ try{ $('savetxt').focus();
+      $('savetxt').setSelectionRange(0, t.length); }catch(e){}
+      $('savestat').textContent = 'selected \u2014 hold and choose Copy'; };
+  try{
+    if(navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(t).then(done, fail);
+    else fail();
+  }catch(e){ fail(); }
+};
+
+$('bFile').onclick = function(){
+  var t = shoeText();
+  if(DL){
+    $('savestat').textContent = 'asking\u2026';
+    DL.save({ filename:t.name, data:t.text }).then(
+      function(){ $('savestat').textContent = 'file saved'; },
+      function(){ $('savestat').textContent =
+        'the file could not be saved here \u2014 use Copy instead'; });
+    return;
+  }
+  if(putFile(t)) $('savestat').textContent = 'file sent to your downloads';
+  else $('savestat').textContent = 'files are blocked here \u2014 use Copy instead';
+};
+
+$('bClose').onclick = function(){ $('savebox').className = 'card hide'; };
+
+/* THE CARD can be folded away and brought back; the choice is remembered */
+var CARDOFF = false;
+try{ CARDOFF = localStorage.getItem('samecolour_cardoff') === 'on'; }catch(e){}
+function showCard(){
+  $('cardwrap').className = CARDOFF ? 'hide' : '';
+  $('bCard').textContent = CARDOFF ? 'Show' : 'Hide';
+}
+$('bCard').onclick = function(){
+  CARDOFF = !CARDOFF;
+  try{ localStorage.setItem('samecolour_cardoff', CARDOFF ? 'on' : 'off'); }catch(e){}
+  showCard();
+};
+showCard();
+
+$('bSound').onclick = function(){
+  SOUND = !SOUND;
+  try{ localStorage.setItem('samecolour_sound', SOUND ? 'on' : 'off'); }catch(e){}
+  $('bSound').textContent = 'Sound: ' + (SOUND ? 'On' : 'Off');
+  if(SOUND) beep('P');
+};
+$('bSound').textContent = 'Sound: ' + (SOUND ? 'On' : 'Off');
+
+/* the top box (the four buttons, NEXT HAND and THIS SHOE) folds away too */
+var TOPOFF = false;
+try{ TOPOFF = localStorage.getItem('samecolour_topoff') === 'on'; }catch(e){}
+function showTop(){ $('topbox').className = TOPOFF ? 'hide' : '';
+                    $('bTop').textContent = 'Top: ' + (TOPOFF ? 'Show' : 'Hide'); }
+$('bTop').onclick = function(){ TOPOFF = !TOPOFF;
+  try{ localStorage.setItem('samecolour_topoff', TOPOFF ? 'on' : 'off'); }catch(e){}
+  showTop(); };
+showTop();
+
+/* the ROAD card folds the same way */
+var ROADOFF = false;
+try{ ROADOFF = localStorage.getItem('samecolour_roadoff') === 'on'; }catch(e){}
+function showRoad(){
+  $('roadbody').className = ROADOFF ? 'hide' : '';
+  $('bRoad').textContent = ROADOFF ? 'Show' : 'Hide';
+}
+$('bRoad').onclick = function(){
+  ROADOFF = !ROADOFF;
+  try{ localStorage.setItem('samecolour_roadoff', ROADOFF ? 'on' : 'off'); }catch(e){}
+  showRoad();
+};
+showRoad();
+
+
+$('bLoad').onclick = function(){
+  archiveShoe();
+  var txt = $('paste').value || '';
+  var m = txt.match(/order\s+([BPT]+)/i);
+  var s = m ? m[1] : txt.replace(/[^BPTbpt]/g,'');
+  s = s.toUpperCase();
+  if(!s){ return; }
+  log = s.split('').slice(0, 200);
+  decisions = {}; save(); saveDec(); rebuild(); draw();
+  window.scrollTo(0,0);
+};
+
+load(); rebuild(); draw();
+})();
+</script>
+</body>
+</html>
