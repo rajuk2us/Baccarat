@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four Hands</title>
+<meta name="claude:search" content="A baccarat shoe tracker with one rule: when a structure opens with a colour, the structure before it holds three or more of that colour, and the hand-3 row so far leans the same way, it calls hand 3 for that colour, at most four times a shoe. Tap Banker, Player or Tie; a felt-green screen shows the call, the three checks, four result slots and a 16-by-4 grid of the shoe.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --felt:light-dark(#0F4A34,#0A3325); --felt2:light-dark(#13583F,#0E3F2D);
+  --gold:#D9B45A; --cream:#FFF8E6; --ink:#F4ECD6; --dim:light-dark(#A9C7B6,#8FB09E);
+  --bank:#B3261E; --play:#1F4E8C; --tie:#2E8B57;
+  --page:light-dark(#0B3A29,#061F16)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;
+  padding:0 max(16px,env(safe-area-inset-right)) calc(150px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+main{max-width:980px;margin:0 auto}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:16px 0 10px}
+h1{margin:0;font:900 clamp(32px,6vw,46px)/1.05 "Playfair Display",Georgia,serif;color:var(--gold)}
+header p{margin:0;font-size:13px;color:var(--dim);text-align:right}
+
+#stage{background:radial-gradient(ellipse at 50% 25%,var(--felt2),var(--felt) 70%);border:2px solid var(--gold);
+  border-radius:22px;padding:18px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:center}
+#callbox{text-align:center}
+#ball{width:clamp(120px,24vw,170px);height:clamp(120px,24vw,170px);border-radius:50%;margin:0 auto;display:flex;
+  align-items:center;justify-content:center;font:900 clamp(56px,11vw,84px)/1 "Playfair Display",Georgia,serif;color:#fff;
+  background:transparent;border:4px dashed #ffffff33;transition:transform .2s}
+#ball.B{background:var(--bank);border:4px solid var(--gold);box-shadow:0 0 30px #D9B45A66}
+#ball.P{background:var(--play);border:4px solid var(--gold);box-shadow:0 0 30px #D9B45A66}
+#calltxt{margin-top:12px;font:900 22px/1.2 "Playfair Display",Georgia,serif;color:var(--gold)}
+#callsub{margin-top:4px;font-size:14px;color:var(--dim)}
+
+#checks{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+#checks li{display:flex;gap:10px;align-items:center;background:#00000033;border:1px solid #ffffff1f;border-radius:12px;padding:10px 12px}
+#checks .mk{width:30px;height:30px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+  font-weight:900;background:#ffffff1a;color:var(--dim)}
+#checks li.ok .mk{background:var(--gold);color:#3a2a00}
+#checks li.no .mk{background:#00000055;color:#E58B8B}
+#checks b{display:block;font-size:14px}
+#checks span{font-size:13px;color:var(--dim)}
+
+#four{margin-top:16px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.slot{border:2px dashed #ffffff33;border-radius:16px;padding:12px 6px;text-align:center;min-height:92px}
+.slot .n{font-size:12px;font-weight:800;color:var(--dim)}
+.slot .r{font:900 30px/1.2 "Playfair Display",Georgia,serif;margin-top:4px}
+.slot .w{font-size:12px;color:var(--dim)}
+.slot.win{border:2px solid var(--gold);background:#D9B45A22}
+.slot.win .r{color:var(--gold)}
+.slot.lose{border:2px solid #E58B8B88;background:#B3261E22}
+.slot.lose .r{color:#E58B8B}
+#score{margin:10px 2px 0;font-size:13px;color:var(--dim)}
+
+#gridwrap{margin-top:18px;background:#00000026;border:1px solid #ffffff1f;border-radius:16px;padding:12px}
+#gridwrap h2{margin:0 0 8px;font-size:13px;font-weight:800;color:var(--dim)}
+#grid{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:4px}
+.cell{aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;
+  font-size:clamp(9px,1.6vw,14px);color:#fff;background:#ffffff0f;position:relative}
+.cell.B{background:var(--bank)} .cell.P{background:var(--play)}
+.cell.next{outline:2px dashed var(--gold);outline-offset:1px}
+.cell.called{box-shadow:0 0 0 3px var(--gold)}
+.cell.called.miss{box-shadow:0 0 0 3px #E58B8B}
+.cell.seg{margin-left:6px}
+.cell .t{position:absolute;top:-2px;right:-2px;width:8px;height:8px;border-radius:50%;background:#7CF29A;border:1px solid #0b3a29}
+.sh{font-size:11px;color:var(--dim);text-align:center}
+.sh.seg{margin-left:6px}
+
+#pad{position:fixed;left:0;right:0;bottom:0;background:#061F16ee;border-top:2px solid var(--gold);
+  padding:10px max(16px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+#pad .in{max-width:980px;margin:0 auto;display:grid;grid-template-columns:2fr 2fr 1.3fr 1fr 1fr;gap:8px}
+#pad button{min-height:54px;border:0;border-radius:14px;font:800 17px/1 Inter,system-ui,sans-serif;color:#fff;cursor:pointer;
+  box-shadow:0 4px 0 #00000088}
+#pad button:active{transform:translateY(3px);box-shadow:0 1px 0 #00000088}
+#pad button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#bB{background:var(--bank)} #bP{background:var(--play)} #bT{background:var(--tie)}
+#bU{background:#5a5a50} #bN{background:#8A6D1F}
+@media(max-width:640px){
+  #stage{grid-template-columns:minmax(0,1fr)}
+  #four{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .slot{min-height:80px;padding:10px 4px}
+  #grid{gap:2px}.cell.seg,.sh.seg{margin-left:3px}
+  #pad button{font-size:14px}
+  #pad .in{grid-template-columns:1.6fr 1.6fr 1.1fr 1fr 1fr;gap:6px}
+  header p{display:none}
+}
+@media(prefers-reduced-motion:reduce){#ball{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Four Hands</h1>
+  <p>opens with a colour · vertical high · horizontal high → hand 3</p>
+</header>
+
+<section id="stage">
+  <div id="callbox">
+    <div id="ball">–</div>
+    <div id="calltxt">no bet</div>
+    <div id="callsub">waiting for the shoe</div>
+  </div>
+  <ul id="checks">
+    <li id="c1"><div class="mk">1</div><div><b>Opens with</b><span>hand 1 of the structure</span></div></li>
+    <li id="c2"><div class="mk">2</div><div><b>Vertical count high</b><span>the structure before has 3 or 4 of that colour</span></div></li>
+    <li id="c3"><div class="mk">3</div><div><b>Horizontal count high</b><span>hand-3 row so far: more than half that colour</span></div></li>
+  </ul>
+</section>
+
+<section id="four"></section>
+<div id="score"></div>
+
+<section id="gridwrap">
+  <h2>THE SHOE · gold ring = a called hand 3</h2>
+  <div id="grid"></div>
+</section>
+</main>
+
+<div id="pad"><div class="in">
+  <button id="bB">BANKER</button>
+  <button id="bP">PLAYER</button>
+  <button id="bT">TIE</button>
+  <button id="bU">Undo</button>
+  <button id="bN">New</button>
+</div></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const KEY = 'fourhands_log';
+let log = [];
+try{ log = JSON.parse(localStorage.getItem(KEY) || '[]') || []; }catch(e){ log = []; }
+const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(log)); }catch(e){} };
+
+/* seq = B/P only; ties[i] = ties dealt just before B/P hand i */
+function parse(){
+  const seq = [], ties = {};
+  for(const x of log){ if(x === 'T') ties[seq.length] = (ties[seq.length] || 0) + 1; else seq.push(x); }
+  return { seq, ties };
+}
+const cols = seq => { const st = []; for(let c=0;c<16;c++) st.push(seq.slice(c*4, c*4+4)); return st; };
+const nX = (arr, X) => arr.filter(v => v === X).length;
+
+/* the three checks for hand 3 of structure c */
+function checks(st, c){
+  const X = st[c][0];
+  if(!X || c < 1) return { X, ok:false, v:null, h:null };
+  const vN = nX(st[c-1], X), vOk = st[c-1].length === 4 && vN >= 3;
+  let k = 0, t = 0;
+  for(let j=0;j<c;j++){ if(st[j].length > 2){ t++; if(st[j][2] === X) k++; } }
+  const hOk = t >= 2 && k*2 > t;
+  return { X, vN, vOk, k, t, hOk, ok: vOk && hOk };
+}
+
+/* walk the shoe: at most four calls */
+function walk(seq){
+  const st = cols(seq), calls = [];
+  for(let c=1;c<16;c++){
+    const idx = c*4 + 2;
+    if(idx >= seq.length) break;
+    if(calls.length >= 4) break;
+    const ch = checks(cols(seq.slice(0, idx)), c);
+    if(ch.ok) calls.push({ c, idx, side:ch.X, ok: seq[idx] === ch.X });
+  }
+  return calls;
+}
+
+function draw(){
+  const { seq, ties } = parse(), st = cols(seq), calls = walk(seq), nx = seq.length;
+  const c = Math.floor(nx/4), h = nx % 4;
+
+  /* the call */
+  const ball = $('ball'), c1 = $('c1'), c2 = $('c2'), c3 = $('c3');
+  [c1,c2,c3].forEach((e,i) => { e.className = ''; e.querySelector('.mk').textContent = i+1; });
+  let side = null;
+  if(nx >= 64){ $('calltxt').textContent = 'shoe complete'; $('callsub').textContent = 'tap New for the next shoe'; }
+  else if(calls.length >= 4){ $('calltxt').textContent = 'four hands done'; $('callsub').textContent = 'no more bets this shoe'; }
+  else {
+    const X = st[c][0];
+    const ch = checks(st, c);
+    if(X){
+      c1.className = 'ok';
+      c1.querySelector('span').textContent = 'structure ' + (c+1) + ' opens ' + (X === 'B' ? 'BANKER' : 'PLAYER');
+      if(c >= 1 && st[c-1].length === 4){
+        c2.className = ch.vOk ? 'ok' : 'no';
+        c2.querySelector('span').textContent = 'structure ' + c + ' (' + st[c-1].join('') + ') has ' + ch.vN + ' ' + X;
+      } else c2.querySelector('span').textContent = 'no structure before yet';
+      c3.className = ch.t >= 2 ? (ch.hOk ? 'ok' : 'no') : '';
+      c3.querySelector('span').textContent = ch.t >= 2 ? 'hand-3 row so far: ' + ch.k + ' of ' + ch.t + ' are ' + X
+                                                    : 'needs 2 structures first';
+    } else {
+      c1.querySelector('span').textContent = 'waiting for hand 1 of structure ' + (c+1);
+      c2.querySelector('span').textContent = 'the structure before has 3 or 4 of that colour';
+      c3.querySelector('span').textContent = 'hand-3 row so far: more than half that colour';
+    }
+    if(h === 2 && ch.ok){
+      side = X;
+      $('calltxt').textContent = 'BET ' + (X === 'B' ? 'BANKER' : 'PLAYER');
+      $('callsub').textContent = 'hand 3 of structure ' + (c+1) + ' · bet ' + (calls.length + 1) + ' of 4';
+    } else if(h < 2 && X && ch.ok){
+      $('calltxt').textContent = 'get ready';
+      $('callsub').textContent = 'all three checks pass · the bet is hand 3 of structure ' + (c+1);
+    } else {
+      $('calltxt').textContent = 'no bet';
+      $('callsub').textContent = h === 2 ? 'hand 3 of structure ' + (c+1) + ' · a check is missing' : 'the bet only comes on hand 3';
+    }
+  }
+  ball.className = side || ''; ball.textContent = side || '–';
+  [c1,c2,c3].forEach(e => { if(e.className === 'ok') e.querySelector('.mk').textContent = '✓'; if(e.className === 'no') e.querySelector('.mk').textContent = '✗'; });
+
+  /* the four */
+  let f = '';
+  for(let i=0;i<4;i++){
+    const k = calls[i];
+    f += '<div class="slot' + (k ? (k.ok ? ' win' : ' lose') : '') + '"><div class="n">HAND ' + (i+1) + '</div>'
+       + '<div class="r">' + (k ? (k.ok ? '✓' : '✗') : '·') + '</div>'
+       + '<div class="w">' + (k ? k.side + ' · str ' + (k.c+1) : 'waiting') + '</div></div>';
+  }
+  $('four').innerHTML = f;
+  const won = calls.filter(k => k.ok).length;
+  $('score').textContent = 'this shoe: ' + won + ' of ' + calls.length + ' · your 13 shoes with this rule: 15 of 25 (60%), about 2 calls a shoe — many shoes give fewer than four';
+
+  /* the grid */
+  const calledAt = {}; calls.forEach(k => calledAt[k.idx] = k);
+  let g = '';
+  for(let j=0;j<16;j++) g += '<div class="sh' + (j%4===0 && j ? ' seg' : '') + '">' + (j+1) + '</div>';
+  for(let r=0;r<4;r++) for(let j=0;j<16;j++){
+    const i = j*4 + r, v = seq[i], k = calledAt[i];
+    g += '<div class="cell' + (v ? ' ' + v : '') + (i === nx ? ' next' : '') + (k ? ' called' + (k.ok ? '' : ' miss') : '')
+       + (j%4===0 && j ? ' seg' : '') + '">' + (v || '') + (ties[i] ? '<i class="t"></i>' : '') + '</div>';
+  }
+  $('grid').innerHTML = g;
+}
+
+function add(x){ const { seq } = parse(); if(seq.length >= 64 && x !== 'T') return; log.push(x); save(); draw(); }
+$('bB').onclick = () => add('B');
+$('bP').onclick = () => add('P');
+$('bT').onclick = () => add('T');
+$('bU').onclick = () => { log.pop(); save(); draw(); };
+let armed = false;
+$('bN').onclick = () => {
+  if(!log.length) return;
+  if(!armed){ armed = true; $('bN').textContent = 'Sure?'; setTimeout(() => { armed = false; $('bN').textContent = 'New'; }, 2500); return; }
+  armed = false; $('bN').textContent = 'New'; log = []; save(); draw();
+};
+draw();
+}
+</script>
+</body>
+</html>
