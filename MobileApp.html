@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hearthmates">
+<meta name="theme-color" content="#f6b73c">
+<title>Hearthmates app</title>
+<meta name="claude:search" content="A working phone app demo for Hearthmates, a companion care service. Switch between an older adult, a family member, a student caregiver and the admin: big call buttons and an I'm OK button, visit requests, matching by language, check-in and check-out with visit notes, family updates and earnings. Warm marigold, coral and teal design in a phone frame. Like a home care or caregiver app prototype.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17110d);--ink:light-dark(#2a1b12,#f6ede4);--mute:light-dark(#6b5444,#c9b6a6);--sun:#f6b73c;--soft:light-dark(#fff3dc,#241912);--line:light-dark(#ecd9bf,#3d2c20);--acc:light-dark(#c4391f,#ff8466);--teal:light-dark(#2f7d78,#3f9c95);--card:light-dark(#fff,#1d1510)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--sun);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:600;line-height:1.1;margin:0 0 .35em}p{margin:0 0 .6em}
+button,input,select,textarea{font:inherit;color:inherit}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:999px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:700;cursor:pointer;text-decoration:none}
+.btn.alt{background:transparent;color:var(--ink)}
+.chip{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;background:var(--line)}.chip.ok{background:var(--teal);color:#fff}.chip.wait{background:#f6b73c;color:#2a1b12}
+</style>
+</head>
+<body>
+
+<style>
+.stage{height:100%;display:flex;align-items:center;justify-content:center;gap:clamp(28px,5vw,72px);padding:28px 5vw;overflow:auto}
+.intro{max-width:430px;color:#2a1b12}
+.intro h1{font-size:clamp(36px,4vw,50px)}.intro .lead{font-size:18px}
+.intro ol{padding-left:22px;margin:14px 0 18px}.intro li{margin:6px 0;font-weight:500}
+.intro .small{font-size:14px;opacity:.85}
+.intro .btn{border-color:#2a1b12;background:#2a1b12;color:#fff}
+.phone{position:relative;flex:none;width:400px;height:min(840px,100%);border:12px solid #2a1b12;border-radius:48px;overflow:hidden;background:var(--bg);box-shadow:0 28px 0 -14px rgba(0,0,0,.2)}
+@media(max-width:880px){.stage{display:block;padding:0;overflow:hidden}.intro{display:none}.phone{width:100%;height:100%;border:0;border-radius:0;box-shadow:none}}
+</style>
+<div class="stage">
+  <div class="intro">
+    <h1>Hearthmates app</h1>
+    <p class="lead">A working demo of the app for older adults, families, student caregivers and Sabrina. Use the bar at the top of the phone to switch who is using it.</p>
+    <p style="font-weight:700;margin:0">Try this</p>
+    <ol>
+      <li>As <b>Maria</b>, ask for a visit for her mother, Rosa.</li>
+      <li>As <b>Sabrina</b>, offer it to the best-matched student.</li>
+      <li>As <b>Aisha</b>, accept it, then check in and out of today's visit and send a note.</li>
+      <li>As <b>Rosa</b>, tap "I'm OK", then see it all in Maria's updates.</li>
+    </ol>
+    <p class="small">The people, addresses and other phone numbers are samples. "Call Sabrina" uses Sabrina's real number. The emergency button is a demo and doesn't call 911.</p>
+    <button class="btn" type="button" data-act="reset">Reset the demo</button>
+  </div>
+
+  <div class="phone" id="phone">
+<style>
+.app{height:100%;display:flex;flex-direction:column}
+.demo{background:var(--sun);color:#2a1b12;padding:8px 10px 10px;padding-top:max(8px,env(safe-area-inset-top));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;flex:none}
+.demo span{grid-column:1/-1;font-size:12px;font-weight:700;padding:0 2px}
+.demo button{display:grid;text-align:center;line-height:1.15;padding:5px 4px;border-radius:14px;border:2px solid #2a1b12;background:transparent;color:#2a1b12;cursor:pointer;min-height:44px}
+.demo button small{font-size:11px;font-weight:600;opacity:.8}.demo button b{font-size:14px}
+.demo button[aria-pressed=true]{background:#2a1b12;color:#fff}
+.ah{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px 6px}
+.logo{display:flex;align-items:center;gap:8px;font:600 20px Fraunces,Georgia,serif}
+.who{font-size:13px;font-weight:700;color:var(--mute);text-align:right}
+.am{flex:1;overflow-y:auto;padding:6px 18px 28px;-webkit-overflow-scrolling:touch}
+.tabs{flex:none;display:flex;border-top:2px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;min-height:62px;border:0;background:transparent;display:grid;place-items:center;gap:2px;font-size:12px;font-weight:700;color:var(--mute);cursor:pointer;position:relative;padding:6px 2px}
+.tabs button[aria-current]{color:var(--acc)}.tabs svg{width:24px;height:24px}
+.badge{position:absolute;top:6px;right:calc(50% - 22px);min-width:18px;height:18px;border-radius:9px;background:var(--acc);color:var(--bg);font-size:11px;display:grid;place-items:center;padding:0 5px}
+.card{background:var(--soft);border-radius:18px;padding:16px;margin-top:12px}
+.card h3{font-size:19px}.meta{font-size:14px;color:var(--mute);margin:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+.big-n{font:600 46px/1 Fraunces,Georgia,serif;color:var(--acc)}
+</style>
+    <div class="app" id="app">
+      <div class="demo" role="group" aria-label="Demo: choose who is using the app">
+        <span>Demo: choose who is using the app</span>
+        <button type="button" data-act="role" data-r="rosa" aria-pressed="true"><small>Older adult</small><b>Rosa</b></button>
+        <button type="button" data-act="role" data-r="maria" aria-pressed="false"><small>Family</small><b>Maria</b></button>
+        <button type="button" data-act="role" data-r="aisha" aria-pressed="false"><small>Caregiver</small><b>Aisha</b></button>
+        <button type="button" data-act="role" data-r="sabrina" aria-pressed="false"><small>Admin</small><b>Sabrina</b></button>
+      </div>
+      <header class="ah">
+        <div class="logo"><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M4 15 16 5l12 10v13H4z" fill="var(--acc)"/><path d="M16 25s-6-3.6-6-7.6a3.3 3.3 0 0 1 6-1.9 3.3 3.3 0 0 1 6 1.9c0 4-6 7.6-6 7.6z" fill="var(--bg)"/></svg>Hearthmates</div>
+        <div class="who" id="who"></div>
+      </header>
+<style>
+.rosa{font-size:20px}.rosa.big{font-size:24px}
+.rosa h1{font-size:1.55em}.rosa .date{color:var(--mute);font-weight:600;margin:0}
+.tog{display:flex;gap:8px;margin:4px 0 14px}.tog button{min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:var(--card);font-size:15px;font-weight:700;cursor:pointer}.tog button[aria-pressed=true]{border-color:var(--ink)}
+.next{background:var(--soft);border-radius:24px;padding:16px;display:flex;gap:14px;align-items:center}
+.next.here{background:var(--teal);color:#fff}.next p{margin:2px 0 0;font-size:.85em}.next .lbl{display:block;font-size:.75em;font-weight:700;color:var(--mute)}
+.next.here .lbl{color:#fff}
+.av{flex:none;width:58px;height:58px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font:600 26px Fraunces,Georgia,serif}
+.next.here .av{background:#fff;color:#2f7d78}
+.bigs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.bigb{min-height:112px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:.95em;line-height:1.2;text-decoration:none;border:0;cursor:pointer;color:#fff;text-align:center;padding:12px;transition:transform .12s}
+.bigb:active{transform:scale(.97)}.bigb svg{width:36px;height:36px}
+.c1{background:#2f7d78}.c2{background:#8a4a6b}.c3{background:#2a1b12}.c4{background:#2f4a6b}
+.okb{width:100%;min-height:96px;margin-top:14px;border-radius:22px;background:#f6b73c;color:#2a1b12;font-weight:700;font-size:1.05em;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;padding:12px;text-align:center}
+.okb.done{background:var(--teal);color:#fff;cursor:default}.okb svg{width:34px;height:34px;flex:none}
+.sos{width:100%;min-height:78px;margin-top:12px;border-radius:22px;background:#b3261e;color:#fff;font-weight:700;font-size:1.05em;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px}
+.sos svg{width:30px;height:30px}
+.feed{list-style:none;margin:8px 0 0;padding:0}
+.feed li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.feed i{width:12px;height:12px;border-radius:50%;margin-top:6px;background:var(--line)}
+.feed .k-ok i,.feed .k-in i{background:var(--teal)}.feed .k-note i{background:#f6b73c}.feed .k-req i,.feed .k-match i{background:var(--acc)}
+.feed small{display:block;color:var(--mute);font-size:13px}
+.stars{display:flex;gap:4px}.stars button{width:48px;height:48px;border:0;background:transparent;font-size:34px;color:#f6b73c;cursor:pointer}
+form{display:grid;gap:14px;margin-top:10px}
+label{display:grid;gap:6px;font-weight:700;font-size:15px}
+input,select,textarea{min-height:50px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card);font-size:16px;width:100%}
+textarea{min-height:90px;resize:vertical}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:var(--card);font-weight:600;cursor:pointer}
+.opt[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+.msg{font-weight:700;color:var(--acc);margin:0}
+.timer{font-weight:700;color:var(--teal)}
+.sheet{position:absolute;inset:0;background:rgba(20,12,8,.5);display:flex;align-items:flex-end;z-index:5}
+.sheet[hidden]{display:none}
+.panel{background:var(--bg);width:100%;border-radius:26px 26px 0 0;padding:22px 18px calc(24px + env(safe-area-inset-bottom));max-height:88%;overflow:auto;animation:up .25s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.panel h2{font-size:26px}
+</style>
+      <main class="am" id="main"></main>
+      <nav class="tabs" id="tabs" aria-label="App sections"></nav>
+    </div>
+    <div class="sheet" id="sheet" hidden></div>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='hearthmates-app-demo-1',RATE=20;
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return ymd(d)};
+const today=()=>ymd(new Date());
+const hrs=(a,b)=>{const[h1,m1]=a.split(':').map(Number),[h2,m2]=b.split(':').map(Number);return(h2*60+m2-h1*60-m1)/60};
+const plus=(t,h)=>{const[a,b]=t.split(':').map(Number);const m=a*60+b+h*60;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const ft=(t,l)=>{const[a,b]=t.split(':').map(Number);return new Date(2000,0,1,a,b).toLocaleTimeString(l||'en-US',{hour:'numeric',minute:'2-digit'})};
+const clock=ts=>new Date(ts).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+const stamp=ts=>{const k=ymd(new Date(ts));const t=clock(ts);return k===today()?'Today, '+t:k===addDays(-1)?'Yesterday, '+t:new Date(ts).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})+', '+t};
+
+const T={
+  en:{morning:'Good morning',afternoon:'Good afternoon',evening:'Good evening',next:'Your next visit',here:'is here now',with:'with',callA:'Call Aisha',callM:'Call Maria',callS:'Call Sabrina',video:'Video call family',ok:'Tap here to say “I’m OK today”',okDone:'Thank you! Maria knows you’re OK.',sos:'Emergency',larger:'Larger text',other:'Español',today:'Today',tomorrow:'Tomorrow',none:'No visits planned yet',loc:'en-US',and:'and',close:'Close',
+      sosT:'This is a demo, so nothing is called. In the real app, this button calls 911 right away, then tells Maria and Sabrina.',sosR:'In a real emergency, call 911 from your phone.',vidT:'In the real app, this starts a video call with Maria.'},
+  es:{morning:'Buenos días',afternoon:'Buenas tardes',evening:'Buenas noches',next:'Su próxima visita',here:'está aquí ahora',with:'con',callA:'Llamar a Aisha',callM:'Llamar a Maria',callS:'Llamar a Sabrina',video:'Videollamada familiar',ok:'Toque aquí para decir “Estoy bien hoy”',okDone:'¡Gracias! Maria sabe que usted está bien.',sos:'Emergencia',larger:'Letra grande',other:'English',today:'Hoy',tomorrow:'Mañana',none:'Aún no hay visitas',loc:'es-US',and:'y',close:'Cerrar',
+      sosT:'Esto es una demostración y no llama a nadie. En la aplicación real, este botón llama al 911 de inmediato y luego avisa a Maria y a Sabrina.',sosR:'En una emergencia real, llame al 911 desde su teléfono.',vidT:'En la aplicación real, esto inicia una videollamada con Maria.'}
+};
+const ES={'Walk':'Paseo','Cards':'Cartas','Tea':'Té','Video call':'Videollamada','Market trip':'Mercado','Lunch':'Almuerzo','Company':'Compañía','Meals':'Comidas','Errands':'Mandados','Tech help':'Tecnología','Housekeeping':'Limpieza'};
+const joinHelp=(a,es)=>{const w=a.map((h,i)=>{const x=es?(ES[h]||h):h;return i?x.toLowerCase():x});const L=es?T.es:T.en;return w.length<2?w.join(''):w.slice(0,-1).join(', ')+' '+L.and+' '+w[w.length-1]};
+const fday=(s,l)=>{const L=l==='es-US'?T.es:T.en;if(s===today())return L.today;if(s===addDays(1))return L.tomorrow;return pd(s).toLocaleDateString(l||'en-US',{weekday:'long',month:'short',day:'numeric'})};
+
+const ic=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const I={
+  phone:ic('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>'),
+  video:ic('<path d="M23 7l-7 5 7 5z"/><rect x="1" y="5" width="15" height="14" rx="2"/>'),
+  check:ic('<path d="M20 6L9 17l-5-5"/>'),
+  alert:ic('<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>'),
+  bell:ic('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>'),
+  cal:ic('<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>'),
+  plus:ic('<circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/>'),
+  home:ic('<path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
+  inbox:ic('<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/>'),
+  coin:ic('<circle cx="12" cy="12" r="10"/><path d="M15 9.5a3 3 0 0 0-3-1.5c-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2a3 3 0 0 1-3-1.5M12 6v2M12 16v2"/>'),
+  people:ic('<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7"/><circle cx="17" cy="9" r="3"/><path d="M17 14c3 0 5 2.5 5 6"/>')
+};
+
+const CAREGIVERS=[
+  {name:'Aisha',school:'Nursing (BSN), second year',langs:['Spanish','English'],checks:{'Background check':true,'CPR':true,'TB test':true}},
+  {name:'Lily',school:'Pre-med, third year',langs:['Mandarin','English'],checks:{'Background check':false,'CPR':true,'TB test':true}},
+  {name:'Daniel',school:'Practical nursing (LPN), first year',langs:['Hindi','Gujarati','English'],checks:{'Background check':true,'CPR':true,'TB test':true}}
+];
+const FAMILIES=[{name:'Rosa',contact:'Maria (daughter)',lang:'Spanish',note:'3 visits a week with Aisha'},{name:'Mr. Chen',contact:'Kevin (son)',lang:'Mandarin',note:'New, waiting for a match'}];
+const SIGNUPS=[{who:'Family looking for care',detail:'Speaks Tagalog · weekday afternoons',tel:'+15550103344',show:'(555) 010-3344'},{who:'Student who wants to join',detail:'Nursing (BSN) · speaks Bengali',tel:'+15550105566',show:'(555) 010-5566'}];
+const NOTE_CHIPS=['We went for a walk','We cooked and ate together','We played cards','We video-called family','Rosa was in good spirits'];
+const HELP=['Company','Meals','Walk','Errands','Tech help','Housekeeping'];
+const TABS={maria:[['updates','Updates','bell'],['visits','Visits','cal'],['request','Ask for a visit','plus']],aisha:[['today','Today','home'],['offers','Offers','inbox'],['earnings','Earnings','coin']],sabrina:[['requests','Requests','inbox'],['people','People','people']]};
+const WHO={rosa:'Rosa · older adult',maria:'Maria · Rosa’s daughter',aisha:'Aisha · student caregiver',sabrina:'Sabrina · Hearthmates admin'};
+
+function initial(){
+  const y=new Date();y.setDate(y.getDate()-1);y.setHours(17,58,0,0);const y2=new Date(y);y2.setHours(18,1,0,0);
+  return{role:'rosa',tab:'',lang:'en',big:false,okDate:null,okAt:null,n:3,doneHours:0,sheet:null,noteChips:[],noteText:'',rated:{},
+    draft:{date:'',time:'15:00',hours:'3',help:[],note:''},
+    visits:[{id:'v1',date:addDays(0),start:'15:00',end:'18:00',help:['Walk','Cards'],status:'scheduled'},{id:'v2',date:addDays(2),start:'15:00',end:'17:00',help:['Tea','Video call'],status:'scheduled'},{id:'v3',date:addDays(4),start:'10:00',end:'14:00',help:['Market trip','Lunch'],status:'scheduled'}],
+    requests:[{id:'r1',family:'Mr. Chen',lang:'Mandarin',date:addDays(3),time:'10:00',hours:3,help:['Company','Walk'],note:'Loves chess',status:'waiting',to:null}],
+    feed:[{at:y2.getTime(),kind:'out',text:'Aisha left Rosa’s home'},{at:y.getTime(),kind:'note',text:'Visit note from Aisha: “We walked to the park and played cards. Rosa laughed a lot and ate all her soup.”'}]};
+}
+let state;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
+const load=()=>{try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.role?s:null}catch(e){return null}};
+const feed=(kind,text)=>state.feed.push({at:Date.now(),kind,text});
+const nextVisit=()=>{const t=today();return state.visits.filter(v=>v.status!=='done'&&v.date>=t).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start))[0]};
+const bestMatch=r=>CAREGIVERS.find(c=>c.langs.includes(r.lang));
+
+/* ---------- Rosa ---------- */
+function rosa(){
+  const L=T[state.lang],l=L.loc,h=new Date().getHours(),es=state.lang==='es';
+  const g=h<12?L.morning:h<18?L.afternoon:L.evening,nv=nextVisit(),ok=state.okDate===today();
+  let card;
+  if(!nv)card=`<div class="next"><p>${L.none}</p></div>`;
+  else if(nv.status==='in')card=`<div class="next here"><span class="av">A</span><div><b>Aisha ${L.here}</b><p>${esc(joinHelp(nv.help,es))}</p></div></div>`;
+  else card=`<div class="next"><span class="av">A</span><div><span class="lbl">${L.next}</span><b>${fday(nv.date,l)}, ${ft(nv.start,l)} – ${ft(nv.end,l)}</b><p>${esc(joinHelp(nv.help,es))} ${L.with} Aisha</p></div></div>`;
+  return `<section class="rosa${state.big?' big':''}" lang="${es?'es':'en'}">
+    <p class="date">${new Date().toLocaleDateString(l,{weekday:'long',month:'long',day:'numeric'})}</p>
+    <h1>${g}, Rosa</h1>
+    <div class="tog"><button type="button" data-act="lang">${L.other}</button><button type="button" data-act="big" aria-pressed="${state.big}">${L.larger}</button></div>
+    ${card}
+    <div class="bigs">
+      <a class="bigb c1" href="tel:+15550102233">${I.phone}<span>${L.callA}</span></a>
+      <a class="bigb c2" href="tel:+15550107788">${I.phone}<span>${L.callM}</span></a>
+      <a class="bigb c3" href="tel:+17024084051">${I.phone}<span>${L.callS}</span></a>
+      <button type="button" class="bigb c4" data-act="video">${I.video}<span>${L.video}</span></button>
+    </div>
+    ${ok?`<div class="okb done">${I.check}<span>${L.okDone}</span></div>`:`<button type="button" class="okb" data-act="ok">${L.ok}</button>`}
+    <button type="button" class="sos" data-act="sos">${I.alert}<span>${L.sos}</span></button>
+  </section>`;
+}
+
+/* ---------- Maria ---------- */
+function maria(tab){
+  if(tab==='updates'){
+    const ok=state.okDate===today(),cur=state.visits.find(v=>v.status==='in');
+    const toRate=state.visits.filter(v=>v.status==='done'&&!state.rated[v.id]);
+    const items=[...state.feed].sort((a,b)=>b.at-a.at);
+    return `<h2>Updates</h2>
+      <div class="card"><h3>Rosa today</h3>
+        <p style="margin:0">${ok?`<span class="chip ok">I’m OK</span> Rosa tapped “I’m OK” at ${clock(state.okAt)}`:'<span class="chip wait">Waiting</span> No “I’m OK” from Rosa yet today'}</p>
+        ${cur?`<p style="margin:8px 0 0"><span class="chip ok">Visit</span> Aisha is with Rosa now</p>`:''}
+      </div>
+      ${toRate.map(v=>`<div class="card"><h3>How was ${v.date===today()?'today’s':'the last'} visit?</h3><div class="stars">${[1,2,3,4,5].map(n=>`<button type="button" data-act="rate" data-id="${v.id}" data-n="${n}" aria-label="${n} out of 5">★</button>`).join('')}</div></div>`).join('')}
+      <ul class="feed">${items.map(f=>`<li class="k-${f.kind}"><i></i><div>${esc(f.text)}<small>${stamp(f.at)}</small></div></li>`).join('')}</ul>`;
+  }
+  if(tab==='visits'){
+    const t=today(),up=state.visits.filter(v=>v.status!=='done'&&v.date>=t).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+    const reqs=state.requests.filter(r=>r.family==='Rosa'&&r.status!=='matched');
+    return `<h2>Rosa’s visits</h2>
+      ${reqs.map(r=>`<div class="card"><h3>${fday(r.date)}, ${ft(r.time)}</h3><p class="meta">${r.hours} hours · ${esc(joinHelp(r.help,false)||'Company')}</p><div class="row">${r.status==='offered'?`<span class="chip wait">Offered to ${esc(r.to)}</span>`:'<span class="chip wait">Waiting for a match</span>'}</div></div>`).join('')}
+      ${up.map(v=>`<div class="card"><h3>${fday(v.date)}, ${ft(v.start)} – ${ft(v.end)}</h3><p class="meta">${esc(joinHelp(v.help,false))}</p><div class="row"><span class="chip ok">${v.status==='in'?'Happening now':'Aisha'}</span></div></div>`).join('')}
+      ${!up.length&&!reqs.length?'<p class="empty">No visits planned. Ask for one from the last tab.</p>':''}`;
+  }
+  const d=state.draft;
+  const times=['09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00'];
+  return `<h2>Ask for a visit</h2><p class="meta">Sabrina gets your request and finds a student who speaks Spanish.</p>
+    <form id="req" novalidate>
+      <label>Day<input type="date" id="d-date" data-draft="date" min="${today()}" value="${esc(d.date)}" required></label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <label>Start<select id="d-time" data-draft="time">${times.map(t=>`<option value="${t}"${t===d.time?' selected':''}>${ft(t)}</option>`).join('')}</select></label>
+        <label>Hours<select id="d-hours" data-draft="hours">${[2,3,4,5,6,8].map(h=>`<option value="${h}"${String(h)===String(d.hours)?' selected':''}>${h} hours</option>`).join('')}</select></label>
+      </div>
+      <div><p style="font-weight:700;font-size:15px;margin:0 0 6px">What would help?</p><div class="opts">${HELP.map(h=>`<button type="button" class="opt" data-act="dhelp" data-v="${h}" aria-pressed="${d.help.includes(h)}">${h}</button>`).join('')}</div></div>
+      <label>Anything Aisha should know?<textarea id="d-note" data-draft="note" placeholder="For example: Mom would love to visit the market">${esc(d.note)}</textarea></label>
+      <p class="msg" id="req-msg" role="status"></p>
+      <button class="btn" type="submit">Send request</button>
+    </form>`;
+}
+
+/* ---------- Aisha ---------- */
+function aisha(tab){
+  const t=today();
+  if(tab==='today'){
+    const todays=state.visits.filter(v=>v.date===t).sort((a,b)=>a.start.localeCompare(b.start));
+    const later=state.visits.filter(v=>v.date>t&&v.status!=='done').sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+    return `<h2>Hi Aisha</h2>
+      ${todays.length?todays.map(v=>`<div class="card"><p class="meta">${ft(v.start)} – ${ft(v.end)} · 1420 Maple Ave</p><h3>Rosa</h3><p class="meta">${esc(joinHelp(v.help,false))} · speaks Spanish</p>
+        <div class="row">${v.status==='scheduled'?`<button class="btn" type="button" data-act="checkin" data-id="${v.id}">Check in</button>`:v.status==='in'?`<span class="timer" id="timer" style="flex-basis:100%"></span><button class="btn" type="button" data-act="checkout" data-id="${v.id}">Check out</button>`:'<span class="chip ok">Done ✓</span>'}
+        <a class="btn alt" href="tel:+15550107788">Call Maria</a></div></div>`).join(''):'<p class="empty">No visits today.</p>'}
+      ${later.length?`<h3 style="margin-top:22px">Coming up</h3>${later.map(v=>`<div class="card"><h3>${fday(v.date)}, ${ft(v.start)} – ${ft(v.end)}</h3><p class="meta">Rosa · ${esc(joinHelp(v.help,false))}</p></div>`).join('')}`:''}`;
+  }
+  if(tab==='offers'){
+    const offers=state.requests.filter(r=>r.status==='offered'&&r.to==='Aisha');
+    return `<h2>Visit offers</h2>
+      ${offers.length?offers.map(r=>`<div class="card"><h3>${esc(r.family)} · ${fday(r.date)}</h3><p class="meta">${ft(r.time)} – ${ft(plus(r.time,r.hours))} · ${r.hours} hours · speaks ${esc(r.lang)}</p><p style="margin:8px 0 0">${esc(joinHelp(r.help,false)||'Company')}${r.note?' · “'+esc(r.note)+'”':''}</p>
+        <div class="row"><button class="btn" type="button" data-act="accept" data-id="${r.id}">Accept</button><button class="btn alt" type="button" data-act="decline" data-id="${r.id}">Can’t make it</button></div></div>`).join(''):'<p class="empty">No new offers. Sabrina sends you visits that fit your languages and free time.</p>'}`;
+  }
+  const h=6+state.doneHours;
+  return `<h2>Earnings</h2>
+    <div class="card"><p class="meta">This week</p><div class="big-n">$${(h*RATE).toLocaleString('en-US')}</div><p class="meta" style="margin-top:6px">${h} hours at a sample rate of $${RATE} an hour</p></div>
+    <div class="card"><h3>Your documents</h3><div class="row">${Object.keys(CAREGIVERS[0].checks).map(k=>`<span class="chip ok">${k} ✓</span>`).join('')}</div></div>`;
+}
+
+/* ---------- Sabrina ---------- */
+function sabrina(tab){
+  if(tab==='requests'){
+    const rs=[...state.requests].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+    const waiting=rs.filter(r=>r.status==='waiting').length;
+    return `<h2>Visit requests</h2><p class="meta">${waiting} waiting for a match</p>
+      ${rs.map(r=>{const m=bestMatch(r);const pending=m&&!Object.values(m.checks).every(Boolean);
+        return `<div class="card"><h3>${esc(r.family)} · ${fday(r.date)}</h3><p class="meta">${ft(r.time)} · ${r.hours} hours · speaks ${esc(r.lang)}</p><p style="margin:6px 0 0">${esc(joinHelp(r.help,false)||'Company')}${r.note?' · “'+esc(r.note)+'”':''}</p>
+        <div class="row">${r.status==='waiting'?(m?`<span class="meta" style="flex-basis:100%">Best match: <b>${m.name}</b>, speaks ${esc(r.lang)}${pending?' · background check pending':''}</span><button class="btn" type="button" data-act="offer" data-id="${r.id}">Offer to ${m.name}</button>`:'<span class="chip wait">No student speaks this yet</span>'):r.status==='offered'?`<span class="chip wait">Offered to ${esc(r.to)}</span>`:`<span class="chip ok">Matched with ${esc(r.to)}</span>`}</div></div>`}).join('')}
+      <h3 style="margin-top:24px">New sign-ups from the website</h3>
+      ${SIGNUPS.map(s=>`<div class="card"><h3>${s.who}</h3><p class="meta">${s.detail}</p><div class="row"><a class="btn alt" href="tel:${s.tel}">Call ${s.show}</a></div></div>`).join('')}
+      <p class="meta" style="margin-top:10px">Website sign-ups will appear here once the app and the website are connected.</p>`;
+  }
+  return `<h2>People</h2><h3 style="margin-top:12px">Student caregivers</h3>
+    ${CAREGIVERS.map(c=>`<div class="card"><h3>${c.name}</h3><p class="meta">${c.school} · speaks ${c.langs.join(', ')}</p><div class="row">${Object.entries(c.checks).map(([k,v])=>`<span class="chip ${v?'ok':'wait'}">${k} ${v?'✓':'pending'}</span>`).join('')}</div></div>`).join('')}
+    <h3 style="margin-top:22px">Families</h3>
+    ${FAMILIES.map(f=>`<div class="card"><h3>${f.name}</h3><p class="meta">Contact: ${f.contact} · speaks ${f.lang}</p><p style="margin:6px 0 0">${f.note}</p></div>`).join('')}`;
+}
+
+/* ---------- sheet ---------- */
+function sheetHTML(){
+  const s=state.sheet;if(!s)return'';const L=T[state.lang];
+  if(s.kind==='sos')return `<div class="panel" role="dialog" aria-modal="true" aria-label="${L.sos}"><h2>${L.sos}</h2><p>${L.sosT}</p><p><b>${L.sosR}</b></p><button class="btn" type="button" data-act="close">${L.close}</button></div>`;
+  if(s.kind==='video')return `<div class="panel" role="dialog" aria-modal="true" aria-label="${L.video}"><h2>${L.video}</h2><p>${L.vidT}</p><button class="btn" type="button" data-act="close">${L.close}</button></div>`;
+  return `<div class="panel" role="dialog" aria-modal="true" aria-label="Visit note"><h2>How did the visit go?</h2><p class="meta">Maria reads this note in her updates.</p>
+    <div class="opts" style="margin:12px 0">${NOTE_CHIPS.map(c=>`<button type="button" class="opt" data-act="nchip" data-v="${c}" aria-pressed="${state.noteChips.includes(c)}">${c}</button>`).join('')}</div>
+    <label>Anything else?<textarea id="note-text" placeholder="For example: She asked to bake bread next time">${esc(state.noteText)}</textarea></label>
+    <div class="row" style="margin-top:14px"><button class="btn" type="button" data-act="nsend">Send note</button></div></div>`;
+}
+
+/* ---------- render ---------- */
+const main=$('main'),tabsEl=$('tabs'),sheet=$('sheet');
+function render(keepScroll){
+  const r=state.role,tabs=TABS[r];
+  if(tabs&&!tabs.some(t=>t[0]===state.tab))state.tab=tabs[0][0];
+  document.querySelectorAll('[data-act=role]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.r===r)));
+  $('who').textContent=WHO[r];
+  const top=main.scrollTop;
+  main.innerHTML=r==='rosa'?rosa():r==='maria'?maria(state.tab):r==='aisha'?aisha(state.tab):sabrina(state.tab);
+  main.scrollTop=keepScroll?top:0;
+  if(tabs){
+    const badge=k=>k==='offers'?state.requests.filter(x=>x.status==='offered'&&x.to==='Aisha').length:k==='requests'?state.requests.filter(x=>x.status==='waiting').length:0;
+    tabsEl.hidden=false;
+    tabsEl.innerHTML=tabs.map(([k,label,icon])=>{const n=badge(k);return `<button type="button" data-act="tab" data-tab="${k}"${k===state.tab?' aria-current="page"':''}>${I[icon]}<span>${label}</span>${n?`<span class="badge">${n}</span>`:''}</button>`}).join('');
+  }else{tabsEl.hidden=true;tabsEl.innerHTML=''}
+  const sh=sheetHTML();sheet.hidden=!sh;sheet.innerHTML=sh;
+  tick();
+}
+function tick(){const el=$('timer');if(!el)return;const v=state.visits.find(x=>x.status==='in');if(!v)return;const m=Math.max(0,Math.floor((Date.now()-v.inAt)/60000));el.textContent='On visit for '+(m<1?'under a minute':m+(m===1?' minute':' minutes'))}
+setInterval(tick,20000);
+
+/* ---------- actions ---------- */
+const find=(list,id)=>list.find(x=>x.id===id);
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act,id=b.dataset.id;let keep=true;
+  if(a==='role'){state.role=b.dataset.r;state.tab='';state.sheet=null;keep=false}
+  else if(a==='tab'){state.tab=b.dataset.tab;keep=false}
+  else if(a==='lang')state.lang=state.lang==='en'?'es':'en';
+  else if(a==='big')state.big=!state.big;
+  else if(a==='ok'){state.okDate=today();state.okAt=Date.now();feed('ok','Rosa tapped “I’m OK”')}
+  else if(a==='sos'||a==='video')state.sheet={kind:a};
+  else if(a==='close')state.sheet=null;
+  else if(a==='checkin'){const v=find(state.visits,id);v.status='in';v.inAt=Date.now();feed('in','Aisha arrived at Rosa’s home')}
+  else if(a==='checkout'){const v=find(state.visits,id);v.status='done';v.outAt=Date.now();state.doneHours+=hrs(v.start,v.end);feed('out','Aisha left Rosa’s home');state.sheet={kind:'note',id}}
+  else if(a==='nchip'){const v=b.dataset.v,i=state.noteChips.indexOf(v);if(i<0)state.noteChips.push(v);else state.noteChips.splice(i,1)}
+  else if(a==='nsend'){const parts=[...state.noteChips,state.noteText.trim()].filter(Boolean);let txt=parts.join('. ');if(txt&&!/[.!?]$/.test(txt))txt+='.';feed('note','Visit note from Aisha: “'+(txt||'Visit went well.')+'”');state.noteChips=[];state.noteText='';state.sheet=null}
+  else if(a==='rate'){state.rated[id]=+b.dataset.n;feed('note','You rated the visit '+b.dataset.n+' out of 5')}
+  else if(a==='dhelp'){const v=b.dataset.v,h=state.draft.help,i=h.indexOf(v);if(i<0)h.push(v);else h.splice(i,1)}
+  else if(a==='offer'){const r=find(state.requests,id),m=bestMatch(r);r.status='offered';r.to=m.name;if(r.family==='Rosa')feed('match','Sabrina offered your '+fday(r.date)+' visit to '+m.name)}
+  else if(a==='accept'){const r=find(state.requests,id);r.status='matched';state.n++;state.visits.push({id:'v'+state.n,date:r.date,start:r.time,end:plus(r.time,r.hours),help:r.help.length?r.help:['Company'],status:'scheduled'});if(r.family==='Rosa')feed('match','Aisha accepted your visit: '+fday(r.date)+' at '+ft(r.time))}
+  else if(a==='decline'){const r=find(state.requests,id);r.status='waiting';r.to=null;if(r.family==='Rosa')feed('req','Aisha can’t make '+fday(r.date)+'. Sabrina will find someone else.')}
+  else if(a==='reset'){state=initial();keep=false}
+  else return;
+  save();render(keep);
+});
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.draft;if(k){state.draft[k]=e.target.value;save()}if(e.target.id==='note-text'){state.noteText=e.target.value;save()}});
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.draft;if(k){state.draft[k]=e.target.value;save()}});
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='req')return;e.preventDefault();
+  const d=state.draft,msg=$('req-msg');
+  if(!d.date){msg.textContent='Please choose a day.';$('d-date').focus();return}
+  if(d.date<today()){msg.textContent='Please choose today or a later day.';return}
+  state.n++;const r={id:'r'+state.n,family:'Rosa',lang:'Spanish',date:d.date,time:d.time,hours:+d.hours,help:[...d.help],note:d.note.trim(),status:'waiting',to:null};
+  state.requests.push(r);feed('req','You asked for a visit: '+fday(r.date)+' at '+ft(r.time));
+  state.draft={date:'',time:'15:00',hours:'3',help:[],note:''};state.tab='visits';save();render(false);
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.sheet&&state.sheet.kind!=='note'){state.sheet=null;save();render(true)}});
+
+/* ---------- start ---------- */
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>state);
+const start=d=>{state=(d&&d.role)?d:(load()||initial());render(false)};
+if(hot&&hot.ready)hot.ready(start);else start(hot?.data??{});
+}
+</script>
+</body>
+</html>
