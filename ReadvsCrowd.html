@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Read vs Crowd</title>
+<meta name="claude:search" content="A baccarat shoe tracker with two guessing modules compared side by side. From hand 7 to hand 64, one module reads the Big Road column lengths and the other guesses what most players would bet, then takes the opposite. A third panel scores the casino Big Eye Boy, Small Road and Cockroach roads, and a holes and depth panel watches runs of single-hand columns and segment start rows. Each module keeps a right and wrong score, shown above a Big Road scoreboard with Banker, Player and Tie buttons.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#16121a;--card:#221c27;--line:#3a3141;--ink:#f3eef5;--dim:#a99eb0;--bank:#e0383e;--play:#2f6fe0;--tie:#22a861;--gold:#e9b949;--ok:#37c477;--bad:#ef5b5b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;padding-bottom:190px}
+main{max-width:980px;margin:0 auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font:700 36px/1.05 "Barlow Condensed",sans-serif;margin:0;letter-spacing:.5px}
+#count{font:700 22px "Barlow Condensed",sans-serif;color:var(--gold)}
+.mods{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.mod{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px}
+.mod.lead{border-color:var(--gold)}
+.mod h2{font:700 20px/1.1 "Barlow Condensed",sans-serif;margin:0 0 2px}
+.mod .sub{font-size:13px;color:var(--dim);margin:0 0 10px}
+.next{display:flex;gap:10px;align-items:center;min-height:64px}
+.ball{width:56px;height:56px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font:700 26px "Barlow Condensed",sans-serif;color:#fff;border:3px dashed var(--line)}
+.ball.B{background:var(--bank);border:3px solid #ffffff55}.ball.P{background:var(--play);border:3px solid #ffffff55}
+.why{font-size:13.5px;color:var(--ink);line-height:1.35}
+.why b{display:block;font-size:15px}
+.score{font:700 40px/1 "Barlow Condensed",sans-serif;margin:12px 0 2px}
+.score small{font-size:20px;color:var(--dim);margin-left:6px}
+.wl{font-size:13px;color:var(--dim)}
+.dots{display:flex;flex-wrap:wrap;gap:3px;margin-top:10px}
+.dots i{width:13px;height:13px;border-radius:3px;background:var(--line);font-style:normal}
+.dots i.y{background:var(--ok)}.dots i.n{background:var(--bad)}
+#vs{margin:10px 0;padding:10px 14px;border-radius:12px;background:#2b2331;font-weight:600;font-size:15px;text-align:center}
+#vs b{color:var(--gold)}
+#cas{margin-top:10px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px}
+#cas h2{font:700 20px/1.1 "Barlow Condensed",sans-serif;margin:0 0 2px}
+#cas .sub{font-size:13px;color:var(--dim);margin:0 0 10px}
+.pw{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:6px 10px;align-items:center;font-size:14px}
+.pw .hd{color:var(--dim);font-size:12.5px;text-align:center}
+.pw .lab{font-weight:700}.pw .lab.B{color:#ff7a7e}.pw .lab.P{color:#7fa8ff}
+.pw .mk{display:flex;justify-content:center}
+.m1,.m2,.m3{display:inline-block;width:18px;height:18px}
+.m1{border-radius:50%;border:3px solid}.m2{border-radius:50%}.m3{height:4px;width:20px;transform:rotate(-55deg);border-radius:2px;margin:7px 0}
+.m1.R{border-color:var(--bank)}.m1.U{border-color:var(--play)}.m2.R,.m3.R{background:var(--bank)}.m2.U,.m3.U{background:var(--play)}
+.leg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.leg div{background:#2b2331;border-radius:10px;padding:8px;text-align:center;font-size:12.5px;color:var(--dim)}
+.leg b{display:block;font:700 26px/1.1 "Barlow Condensed",sans-serif;color:var(--ink)}
+.leg i{font-style:normal;display:block;color:var(--ink);font-weight:600}
+.droads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.droads .bd{background:#fff;border-radius:8px;padding:4px}.droads .sc{overflow-x:auto}
+.droads p{margin:0 0 3px;font-size:12px;color:#6b6070;font-weight:600}
+.dg{display:grid;grid-auto-flow:column;grid-template-rows:repeat(6,13px);grid-auto-columns:13px;width:max-content}
+.dg span{width:13px;height:13px;display:flex;align-items:center;justify-content:center;border-right:1px solid #eee;border-bottom:1px solid #eee}
+.dg .m1{width:10px;height:10px;border-width:2px}.dg .m2{width:9px;height:9px}.dg .m3{width:11px;height:2.5px;margin:0}
+#hol{margin-top:10px;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px}
+#hol.live{border-color:#7FC8F8}
+#hol h2{font:700 20px/1.1 "Barlow Condensed",sans-serif;margin:0 0 8px}
+.hw{display:flex;gap:10px;align-items:center}
+.hw .ball{width:46px;height:46px;font-size:22px}
+.hw div{font-size:14px;line-height:1.35}.hw b{display:block;font-size:15px}
+.hinfo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.hinfo div{background:#2b2331;border-radius:10px;padding:8px;font-size:12.5px;color:var(--dim);text-align:center}
+.hinfo b{display:block;font:700 22px/1.1 "Barlow Condensed",sans-serif;color:var(--ink)}
+.srow{margin-top:8px;font-size:13.5px}.srow i{font-style:normal;display:inline-block;min-width:26px;padding:1px 6px;margin:0 2px;border-radius:6px;background:#2b2331;text-align:center;font-weight:700}
+.srow i.r1{color:#ffd27f}
+@media(max-width:520px){.leg{grid-template-columns:repeat(2,minmax(0,1fr))}.droads{grid-template-columns:minmax(0,1fr)}}
+.board{margin-top:10px;background:#fff;border-radius:12px;padding:8px;overflow-x:auto}
+#road{display:grid;grid-auto-flow:column;grid-template-rows:repeat(6,26px);grid-auto-columns:26px;width:max-content}
+#road div{width:26px;height:26px;border-right:1px solid #e3dde6;border-bottom:1px solid #e3dde6;position:relative;display:flex;align-items:center;justify-content:center}
+#road .r{width:19px;height:19px;border-radius:50%;border:3.5px solid}
+#road .r.B{border-color:var(--bank)}#road .r.P{border-color:var(--play)}
+#road .r.last{box-shadow:0 0 0 3px #e9b94999}
+#road .t{position:absolute;width:24px;height:3px;background:var(--tie);transform:rotate(-45deg)}
+#road .tn{position:absolute;right:0;top:-1px;font:700 10px Inter;color:var(--tie)}
+#log{margin-top:12px}
+#log h3{font:700 18px "Barlow Condensed",sans-serif;margin:0 0 6px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{color:var(--dim);font-weight:600}
+table.h{width:max-content}
+table.h th{position:sticky;left:0;background:var(--bg);text-align:left;padding-right:12px;z-index:1;border-right:1px solid var(--line)}
+table.h td{min-width:34px;padding:5px 4px;border-left:1px solid #2a2330}
+table.h tr:first-child td{color:var(--dim);font-size:13px}
+td .c{display:inline-block;width:22px;height:22px;border-radius:50%;color:#fff;font:700 13px/22px Inter}
+td .c.B{background:var(--bank)}td .c.P{background:var(--play)}
+.y{color:var(--ok)}.n{color:var(--bad)}
+.pad{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#0f0c12f2;border-top:2px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+.pad .in{max-width:980px;margin:0 auto;display:grid;gap:8px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+button{font:700 18px Inter,sans-serif;border:0;border-radius:14px;color:#fff;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.big{height:66px;font-size:20px}
+#bB{background:var(--bank)}#bP{background:var(--play)}#bT{background:var(--tie)}
+.sm{height:46px;font-size:16px;background:#3a3141}
+#bN.sure{background:#b0383e}
+button:disabled{opacity:.4}
+@media(max-width:520px){h1{font-size:30px}.ball{width:46px;height:46px;font-size:22px}.score{font-size:34px}.mod{padding:10px}.why{font-size:12.5px}.why b{font-size:14px}}
+@media(prefers-reduced-motion:no-preference){.ball{transition:background .2s}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Read vs Crowd</h1><div id="count">Hand 0 of 64</div></header>
+<section class="mods">
+  <article class="mod" id="mA">
+    <h2>Our read</h2><p class="sub">Big Road column lengths in this shoe</p>
+    <div class="next"><div class="ball" id="gA">–</div><div class="why" id="wA"></div></div>
+    <div class="score" id="sA">0<small>%</small></div><div class="wl" id="lA"></div><div class="dots" id="dA"></div>
+  </article>
+  <article class="mod" id="mB">
+    <h2>Against the crowd</h2><p class="sub">What most players bet, then the opposite</p>
+    <div class="next"><div class="ball" id="gB">–</div><div class="why" id="wB"></div></div>
+    <div class="score" id="sB">0<small>%</small></div><div class="wl" id="lB"></div><div class="dots" id="dB"></div>
+  </article>
+</section>
+<div id="vs"></div>
+<div class="board"><div id="road"></div></div>
+<section id="hol">
+  <h2>Holes and depth</h2>
+  <div class="hw" id="hw"></div>
+  <div class="srow" id="srow"></div>
+  <div class="hinfo" id="hinfo"></div>
+</section>
+<section id="cas">
+  <h2>Casino roads check</h2><p class="sub">The three casino legends: what each one marks if the next hand is Banker or Player. The customer reading is to bet the side that makes red. We only score it, we don't follow it.</p>
+  <div class="pw" id="pw"></div>
+  <div class="leg" id="leg"></div>
+  <div class="droads"><div class="bd"><p>Big Eye Boy</p><div class="sc"><div class="dg" id="d1"></div></div></div><div class="bd"><p>Small Road</p><div class="sc"><div class="dg" id="d2"></div></div></div><div class="bd"><p>Cockroach</p><div class="sc"><div class="dg" id="d3"></div></div></div></div>
+</section>
+<section id="log"><h3>Hand by hand</h3><div class="scroll" id="hs"><table class="h"><tbody id="tb"></tbody></table></div></section>
+</main>
+<div class="pad"><div class="in">
+  <div class="row"><button class="big" id="bB">BANKER</button><button class="big" id="bP">PLAYER</button><button class="big" id="bT">TIE</button></div>
+  <div class="row"><button class="sm" id="bU">Undo</button><button class="sm" id="bC">Copy results</button><button class="sm" id="bN">New shoe</button></div>
+</div></div>
+<script>
+{
+const MAX = 64, START = 6;   /* guesses start at hand 7 */
+const $ = id => document.getElementById(id);
+const opp = x => x === 'B' ? 'P' : 'B';
+const name = x => x === 'B' ? 'Banker' : 'Player';
+let log = [];
+try { log = JSON.parse(localStorage.getItem('readcrowd_log') || '[]'); } catch(e) {}
+const save = () => { try { localStorage.setItem('readcrowd_log', JSON.stringify(log)); } catch(e) {} };
+
+function cols(seq){ const c = []; for(const x of seq){ if(c.length && c[c.length-1].c === x) c[c.length-1].n++; else c.push({ c:x, n:1 }); } return c; }
+
+/* MODULE 1 — our read: how long do columns run in THIS shoe? */
+function ourGuess(seq){
+  const rc = cols(seq), cur = rc[rc.length-1], done = rc.slice(0,-1), n = cur.n;
+  const mx = done.length ? Math.max(...done.map(q => q.n)) : 0;
+  if(mx > 0 && n >= mx) return { side: opp(cur.c), t: 'Column turns', d: name(cur.c) + ' is ' + n + ' deep, the shoe\'s deepest so far is ' + mx };
+  const reach = done.filter(q => q.n >= n).length, more = done.filter(q => q.n > n).length;
+  if(reach >= 3 && more * 2 > reach) return { side: cur.c, t: 'Column continues', d: more + ' of ' + reach + ' columns went past ' + n };
+  if(reach >= 3 && more * 2 < reach) return { side: opp(cur.c), t: 'Column turns', d: (reach - more) + ' of ' + reach + ' columns stopped at ' + n };
+  const l3 = done.slice(-3).map(q => q.n);
+  if(l3.length === 3 && l3.every(v => v === 1)) return { side: opp(cur.c), t: 'Road is chopping', d: 'last 3 columns were single hands' };
+  return { side: cur.c, t: 'Follow the column', d: 'no clear sign, stay with ' + name(cur.c) };
+}
+/* MODULE 2 — what the crowd bets from the Big Road; we take the opposite */
+function crowdGuess(seq){
+  const rc = cols(seq), cur = rc[rc.length-1], done = rc.slice(0,-1), l2 = done.slice(-2).map(q => q.n);
+  if(cur.n >= 3) return { side: cur.c, d: 'dragon ' + cur.n + ' deep, crowd rides ' + name(cur.c) };
+  if(cur.n === 1 && l2.length === 2 && l2.every(v => v === 1)) return { side: opp(cur.c), d: 'chop on the road, crowd follows the chop' };
+  if(cur.n === 2) return { side: cur.c, d: 'two in a row, crowd follows ' + name(cur.c) };
+  return { side: 'B', d: 'nothing clear, crowd bets Banker' };
+}
+
+function parse(){ const seq = [], ties = {}; for(const x of log){ if(x === 'T') ties[seq.length - 1] = (ties[seq.length - 1] || 0) + 1; else seq.push(x); } return { seq, ties }; }
+
+/* CASINO DERIVED ROADS — k=1 Big Eye Boy (hollow circle), k=2 Small Road (filled), k=3 Cockroach (slash).
+   Red R = the road repeats its pattern, blue U = it doesn't. Customers bet the side that would make red. */
+function lens(seq){ const L = []; for(let i=0;i<seq.length;i++){ if(i && seq[i] === seq[i-1]) L[L.length-1]++; else L.push(1); } return L; }
+function markOfLast(seq, k){
+  const L = lens(seq), c = L.length - 1, r = L[c] - 1;
+  if(r === 0){ if(c - 1 - k < 0) return null; return L[c-1] === L[c-1-k] ? 'R' : 'U'; }
+  if(c - k < 0) return null;
+  const n = L[c-k]; return n > r ? 'R' : n === r ? 'U' : 'R';
+}
+function marks(seq, k){ const m = []; for(let i=1;i<=seq.length;i++){ const x = markOfLast(seq.slice(0,i), k); if(x) m.push(x); } return m; }
+function hypo(seq, k){ return { B: markOfLast(seq.concat('B'), k), P: markOfLast(seq.concat('P'), k) }; }
+function redSide(seq, k){ const h = hypo(seq, k); return h.B && h.P ? (h.B === 'R' ? 'B' : 'P') : null; }
+function placeMarks(m){ const g = {}; let col = -1, row = 0, sc = -1;
+  m.forEach((x, i) => { if(i === 0 || x !== m[i-1]){ sc++; col = sc; row = 0; } else if(row < 5 && !g[col + ',' + (row+1)]) row++; else col++; g[col + ',' + row] = x; });
+  return { g, w: Math.max(14, col + 3) }; }
+function drawDerived(seq){
+  for(const k of [1,2,3]){ const { g, w } = placeMarks(marks(seq, k)); let h = '';
+    for(let c=0;c<w;c++) for(let r=0;r<6;r++){ const x = g[c + ',' + r]; h += '<span>' + (x ? '<i class="m' + k + ' ' + x + '"></i>' : '') + '</span>'; }
+    const el = $('d' + k); el.innerHTML = h; el.parentNode.scrollLeft = el.parentNode.scrollWidth; }
+  const H = [1,2,3].map(k => hypo(seq, k)), cell = (k, x) => '<div class="mk">' + (x ? '<i class="m' + k + ' ' + x + '"></i>' : '–') + '</div>';
+  $('pw').innerHTML = '<div></div><div class="hd">Big Eye Boy</div><div class="hd">Small Road</div><div class="hd">Cockroach</div>'
+    + ['B','P'].map(s => '<div class="lab ' + s + '">If ' + name(s) + '</div>' + H.map((h, i) => cell(i+1, h[s])).join('')).join('');
+}
+
+/* HOLES AND DEPTH — a hole = a Big Road column only 1 hand deep. Measured on 14 of your shoes:
+   after 3 holes in a row a 4th came only 29%; 2 holes then a new single -> next hand continued 58%;
+   after a 4+ column the next column continued 56%. Segments where all 4 structures start in row 1 stay shallow. */
+function holeWatch(seq){
+  if(seq.length < 3) return null;
+  const rc = cols(seq), cur = rc[rc.length-1], done = rc.slice(0,-1);
+  if(cur.n !== 1) return null;
+  let run = 0; for(let j = done.length - 1; j >= 0 && done[j].n === 1; j--) run++;
+  if(run >= 3) return { side: cur.c, t: run + ' holes in a row', d: 'a 4th hole came only 29% → watch ' + name(cur.c) + ' go down' };
+  if(run === 2) return { side: cur.c, t: '2 holes, then a new single', d: 'next hand continued 58% → watch ' + name(cur.c) };
+  const p = done[done.length-1];
+  if(p && p.n >= 4) return { side: cur.c, t: 'After a ' + p.n + ' deep column', d: 'the next column continued 56% → watch ' + name(cur.c) };
+  return null;
+}
+function startRows(seq){ const d = []; let k = 0; for(let i=0;i<seq.length;i++){ k = (i && seq[i] === seq[i-1]) ? k + 1 : 1; d.push(k); }
+  const c = Math.floor(seq.length / 4), g = Math.floor(Math.min(c, 15) / 4), rows = [];
+  for(let s = g*4; s < g*4 + 4; s++) if(s*4 < seq.length) rows.push(d[s*4]);
+  return { g, rows, d }; }
+function drawHoles(seq){
+  const w = holeWatch(seq), el = $('hol');
+  el.classList.toggle('live', !!w);
+  $('hw').innerHTML = w ? '<div class="ball ' + w.side + '">' + w.side + '</div><div><b>' + w.t + '</b>' + w.d + '</div>'
+    : '<div class="ball">–</div><div><b>No holes sign on this hand</b>It shows after 2–3 holes in a row, or after a 4+ deep column</div>';
+  const { g, rows, d } = startRows(seq);
+  const n1 = rows.filter(x => x === 1).length;
+  let shape = '';
+  if(rows.length >= 2){
+    if(n1 === rows.length) shape = ' → all in row 1 so far: <b>stretched</b>, expect holes';
+    else if(n1 * 2 < rows.length) shape = ' → most start lower: <b>going deep</b>, fewer holes';
+    else shape = ' → mixed';
+  }
+  $('srow').innerHTML = seq.length ? 'Segment ' + (g + 1) + ' start rows: ' + rows.map(x => '<i class="' + (x === 1 ? 'r1' : '') + '">' + (x >= 4 ? '4+' : x) + '</i>').join('') + shape : '';
+  const rc = []; for(let i=0;i<seq.length;i++){ if(i && seq[i] === seq[i-1]) rc[rc.length-1].n++; else rc.push({ n:1, i0:i }); }
+  const inSeg = rc.filter(c => c.i0 >= g*16 && c.i0 < g*16 + 16), holes = inSeg.filter(c => c.n === 1).length;
+  const deep = seq.length ? Math.max(...d.slice(g*16, g*16 + 16)) : 0;
+  let run = 0; const dn = rc.slice(0,-1); for(let j = dn.length - 1; j >= 0 && dn[j].n === 1; j--) run++;
+  $('hinfo').innerHTML = '<div>Holes this segment<b>' + holes + '</b></div><div>Deepest this segment<b>' + deep + '</b></div><div>Holes in a row now<b>' + run + '</b></div>';
+}
+function holeRecord(seq){ let w = 0, n = 0; for(let i = 3; i < seq.length; i++){ const h = holeWatch(seq.slice(0, i)); if(h){ n++; if(seq[i] === h.side) w++; } } return [w, n]; }
+
+function results(seq){
+  const r = [];
+  for(let i = START; i < seq.length && i < MAX; i++){
+    const pre = seq.slice(0, i), a = ourGuess(pre), c = crowdGuess(pre), b = opp(c.side);
+    const rs = [1,2,3].map(k => redSide(pre, k)), all = rs.every(x => x) && new Set(rs).size === 1 ? rs[0] : null;
+    const hw = holeWatch(pre);
+    r.push({ i, came: seq[i], a: a.side, c: c.side, b, ay: a.side === seq[i], by: b === seq[i], rs, all, h: hw ? hw.side : null });
+  }
+  return r;
+}
+
+function road(seq, ties){
+  const grid = {}, pos = []; let col = -1, row = 0, startCol = -1;
+  seq.forEach((x, i) => {
+    if(i === 0 || x !== seq[i-1]){ startCol++; col = startCol; row = 0; }
+    else if(row < 5 && !grid[col + ',' + (row + 1)]) row++;
+    else col++;
+    grid[col + ',' + row] = i; pos.push([col, row]);
+  });
+  const w = Math.max(18, (pos.length ? Math.max(...pos.map(p => p[0])) : 0) + 3);
+  let h = '';
+  for(let c = 0; c < w; c++) for(let r = 0; r < 6; r++){
+    const i = grid[c + ',' + r];
+    if(i === undefined){ h += '<div></div>'; continue; }
+    const t = ties[i] || (i === 0 && ties[-1]) || 0;
+    h += '<div><span class="r ' + seq[i] + (i === seq.length - 1 ? ' last' : '') + '"></span>' + (t ? '<span class="t"></span>' + (t > 1 ? '<span class="tn">' + t + '</span>' : '') : '') + '</div>';
+  }
+  $('road').innerHTML = h;
+  const b = document.querySelector('.board'); b.scrollLeft = b.scrollWidth;
+}
+
+function score(id, arr, key){
+  const w = arr.filter(x => x[key]).length, n = arr.length;
+  $('s' + id).innerHTML = (n ? Math.round(w * 100 / n) : 0) + '<small>%</small>';
+  $('l' + id).textContent = n ? w + ' right · ' + (n - w) + ' wrong of ' + n : 'starts at hand 7';
+  $('d' + id).innerHTML = arr.map(x => '<i class="' + (x[key] ? 'y' : 'n') + '"></i>').join('');
+  return w;
+}
+
+function draw(){
+  const { seq, ties } = parse(), n = Math.min(seq.length, MAX), done = seq.length >= MAX, r = results(seq);
+  $('count').textContent = done ? 'Shoe complete · 64 hands' : 'Hand ' + (n + 1) + ' of 64';
+  const wa = score('A', r, 'ay'), wb = score('B', r, 'by');
+  if(done || seq.length < START){
+    const msg = done ? 'Shoe done' : 'Guesses start at hand 7';
+    for(const id of ['A','B']){ $('g' + id).className = 'ball'; $('g' + id).textContent = '–'; $('w' + id).innerHTML = '<b>' + msg + '</b>' + (done ? '' : (START - seq.length) + ' more hand' + (START - seq.length === 1 ? '' : 's') + ' to read the road'); }
+  } else {
+    const a = ourGuess(seq), c = crowdGuess(seq), b = opp(c.side);
+    $('gA').className = 'ball ' + a.side; $('gA').textContent = a.side; $('wA').innerHTML = '<b>' + a.t + ': ' + name(a.side) + '</b>' + a.d;
+    $('gB').className = 'ball ' + b; $('gB').textContent = b; $('wB').innerHTML = '<b>Crowd bets ' + name(c.side) + ' → we bet ' + name(b) + '</b>' + c.d;
+  }
+  $('mA').classList.toggle('lead', wa > wb); $('mB').classList.toggle('lead', wb > wa);
+  const both = r.filter(x => x.a === x.b), bw = both.filter(x => x.ay).length;
+  $('vs').innerHTML = !r.length ? 'Enter the hands as they come. Ties go on the road but are not guessed.'
+    : (wa === wb ? 'Level: <b>' + wa + '</b> each' : '<b>' + (wa > wb ? 'Our read' : 'Against the crowd') + '</b> leads by ' + Math.abs(wa - wb))
+      + ' · when both picked the same side: ' + bw + ' of ' + both.length;
+  road(seq.slice(0, MAX), ties);
+  drawDerived(seq.slice(0, MAX));
+  drawHoles(seq.slice(0, MAX));
+  { const [hw, hn] = holeRecord(seq.slice(0, MAX)); $('hinfo').innerHTML += '<div style="grid-column:1/-1">Holes sign this shoe<b>' + (hn ? hw + ' of ' + hn : '–') + '</b></div>'; }
+  const L3 = ['Big Eye Boy','Small Road','Cockroach'].map((nm, k) => { const v = r.filter(x => x.rs[k]), w = v.filter(x => x.rs[k] === x.came).length; return [nm, w, v.length]; });
+  const al = r.filter(x => x.all), alw = al.filter(x => x.all === x.came).length; L3.push(['All 3 red, same side', alw, al.length]);
+  $('leg').innerHTML = L3.map(([nm, w, n]) => '<div><i>' + nm + '</i><b>' + (n ? Math.round(w * 100 / n) + '%' : '–') + '</b>' + w + ' of ' + n + '</div>').join('');
+  const rowH = (lab, f) => '<tr><th>' + lab + '</th>' + (r.length ? r.map(f).join('') : '<td>starts at hand 7</td>') + '</tr>';
+  $('tb').innerHTML = rowH('Hand', x => '<td>' + (x.i + 1) + '</td>')
+    + rowH('Came', x => '<td><span class="c ' + x.came + '">' + x.came + '</span></td>')
+    + rowH('Our read', x => '<td class="' + (x.ay ? 'y' : 'n') + '">' + x.a + (x.ay ? '✓' : '✗') + '</td>')
+    + rowH('Crowd bet', x => '<td>' + x.c + '</td>')
+    + rowH('Against crowd', x => '<td class="' + (x.by ? 'y' : 'n') + '">' + x.b + (x.by ? '✓' : '✗') + '</td>')
+    + rowH('Holes sign', x => x.h ? '<td class="' + (x.h === x.came ? 'y' : 'n') + '">' + x.h + (x.h === x.came ? '✓' : '✗') + '</td>' : '<td>–</td>')
+    + ['Big Eye red','Small red','Cockroach red'].map((lab, k) => rowH(lab, x => x.rs[k] ? '<td class="' + (x.rs[k] === x.came ? 'y' : 'n') + '">' + x.rs[k] + (x.rs[k] === x.came ? '✓' : '✗') + '</td>' : '<td>–</td>')).join('');
+  const hs = $('hs'); hs.scrollLeft = hs.scrollWidth;
+  $('bB').disabled = $('bP').disabled = $('bT').disabled = done;
+  $('bU').disabled = !log.length;
+}
+
+let last = 0;
+const guard = () => { const t = Date.now(); if(t - last < 600) return false; last = t; return true; };
+const add = x => { if(!guard()) return; if(parse().seq.length >= MAX) return; log.push(x); save(); draw(); hot(); };
+$('bB').addEventListener('click', () => add('B'));
+$('bP').addEventListener('click', () => add('P'));
+$('bT').addEventListener('click', () => add('T'));
+$('bU').addEventListener('click', () => { if(!guard()) return; log.pop(); save(); draw(); hot(); });
+let sureT = null;
+$('bN').addEventListener('click', () => {
+  const b = $('bN');
+  if(!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent = 'Sure?'; clearTimeout(sureT); sureT = setTimeout(() => { b.classList.remove('sure'); b.textContent = 'New shoe'; }, 3000); return; }
+  b.classList.remove('sure'); b.textContent = 'New shoe'; log = []; save(); draw(); hot();
+});
+$('bC').addEventListener('click', async () => {
+  const { seq } = parse(), r = results(seq), wa = r.filter(x => x.ay).length, wb = r.filter(x => x.by).length;
+  const t = ['READ vs CROWD — ' + new Date().toLocaleString(),
+    'Shoe (B/P/T): ' + log.join(''),
+    'Our read: ' + wa + ' of ' + r.length + (r.length ? ' (' + Math.round(wa * 100 / r.length) + '%)' : ''),
+    'Against the crowd: ' + wb + ' of ' + r.length + (r.length ? ' (' + Math.round(wb * 100 / r.length) + '%)' : ''),
+    'Casino roads (bet the side that makes red): ' + ['Big Eye Boy','Small Road','Cockroach'].map((nm, k) => { const v = r.filter(x => x.rs[k]); return nm + ' ' + v.filter(x => x.rs[k] === x.came).length + ' of ' + v.length; }).join(' · ')
+      + ' · all 3 red ' + r.filter(x => x.all && x.all === x.came).length + ' of ' + r.filter(x => x.all).length,
+    'Holes sign: ' + (() => { const [hw, hn] = holeRecord(seq.slice(0, MAX)); return hw + ' of ' + hn; })(),
+    'Hands: ' + r.map(x => (x.i + 1) + x.came + ' ' + (x.ay ? 'W' : 'L') + '/' + (x.by ? 'W' : 'L')).join(' ')].join('\n');
+  try { await navigator.clipboard.writeText(t); $('bC').textContent = 'Copied ✓'; } catch(e) { $('bC').textContent = 'Copy failed'; }
+  setTimeout(() => $('bC').textContent = 'Copy results', 1800);
+});
+const hot = () => window.claude?.hot?.snapshot?.(() => ({ log }));
+const start = d => { if(d && Array.isArray(d.log) && !log.length) log = d.log; draw(); hot(); };
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
